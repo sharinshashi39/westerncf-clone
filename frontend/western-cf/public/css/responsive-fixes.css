@@ -1,0 +1,319 @@
+/* =========================================================
+   responsive-fixes.css  — loaded LAST on every page
+   1. Side gutters (text was touching the screen edge)
+   2. Study-abroad pages (.au-*) padding + stacking
+   3. Booking calendar on who-we-are
+   ========================================================= */
+
+/* ---------- 1. Global side gutters ----------
+   .container had padding:0 above 760px and the study pages' .au-content
+   had none at all, so text ran edge-to-edge on phones & tablets.
+   Only applies while the viewport is narrower than container + gutters. */
+@media (max-width: 1338px) {
+  .container { padding-left: var(--gutter); padding-right: var(--gutter); }
+}
+@media (max-width: 760px) {
+  :root { --gutter: 18px; }
+}
+/* footer / header containers manage their own width — keep them as designed */
+.site-footer .container.footer-grid,
+.footer-bottom .container { padding-left: 0; padding-right: 0; }
+
+/* ---------- 2. Study-abroad pages ---------- */
+@media (max-width: 1200px) {
+  .section.au-content,
+  .au-faq,
+  .au-videos { padding-left: var(--gutter); padding-right: var(--gutter); }
+  .au-videos { width: 100%; }
+  .au-cta { width: calc(100% - (var(--gutter) * 2)); }
+}
+@media (max-width: 900px) {
+  .au-icons { gap: 28px; }
+  .au-icons h4 { font-size: 22px; }
+  .au-cta { height: auto; padding: 28px 24px; flex-direction: column; gap: 18px; text-align: center; }
+  .au-cta h2 { font-size: 28px; margin: 0; }
+}
+@media (max-width: 600px) {
+  .au-hero { height: 340px; padding: 0 var(--gutter); }
+  .au-pill { width: 100%; max-width: 290px; margin: 14px auto 0; }
+  .au-content h2, .au-head { font-size: 24px; }
+  .au-content h3[style*="font-size:24px"] { font-size: 20px !important; }
+  .au-icons { grid-template-columns: 1fr 1fr; gap: 24px 12px; }
+  .au-icons h4 { font-size: 17px; }
+  .au-icons .ico { font-size: 38px; }
+  .au-table td:first-child { width: auto; }
+  .au-table th, .au-table td { padding: 10px; font-size: 14px; }
+  .au-unis img { height: 140px; }
+  .au-form-card { margin-top: 40px; width: calc(100% - (var(--gutter) * 2)); }
+  .au-faq { margin-bottom: 80px; }
+}
+
+/* ---------- 3. Booking calendar (who-we-are) ---------- */
+@media (max-width: 760px) {
+  .booking-box { min-height: 0; }
+  .booking-info, .booking-slot { padding: 24px 18px; }
+  .booking-info h3 { font-size: 20px; }
+  .booking-row { grid-template-columns: 1fr; gap: 20px; }
+  .cal-grid { gap: 6px; }
+  .cal-grid .day { max-width: none; font-size: 13px; }
+  .times { flex-direction: row; flex-wrap: wrap; margin: 0; }
+  .times button { flex: 1 1 calc(50% - 6px); }
+}
+
+/* ---------- 4. Who-we-are photo collage + badge on phones ---------- */
+@media (max-width: 700px) {
+  .wwa-wrap { padding-left: 18px; padding-right: 18px; }
+  .wwa-connected { left: 10px; right: 10px; bottom: 10px; }
+}
+
+/* ---------- 5. Tablet widths (901–1250px): fixed-pixel grids overflowed ---------- */
+@media (max-width: 1250px) {
+  /* contact: 630px + 546px columns + 72px gap = 1248px wide */
+  .contact-split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; }
+  /* study pages: 3 x 353px videos and 4 x 265px photos */
+  .au-videos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .au-success { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .au-success img { width: 100%; height: auto; aspect-ratio: 1; }
+  .au-unis img { width: 100%; max-width: 237px; height: auto; aspect-ratio: 1; }
+}
+@media (max-width: 900px) {
+  .au-videos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .au-success { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .au-videos, .au-success { grid-template-columns: 1fr; }
+}
+
+/* ---------- 6. Study pages: header is sticky (not fixed) so the 120px top
+   padding only created a big empty band under the menu on tablet/phone ---------- */
+@media (max-width: 1024px) { main .au-wrap { padding-top: 32px; } }
+
+/* =========================================================
+   7. Round-2 fixes
+   ========================================================= */
+
+/* --- Mobile menu: Study Abroad list was 620px wide / 3 columns inside a 300px drawer
+       (.drop.mega out-ranked the mobile .drop rule) --- */
+@media (max-width: 1024px) {
+  .drop.mega, .drop.services, .drop {
+    width: 100%; max-width: 100%; columns: 1; column-count: 1;
+  }
+  .main-nav { padding-top: 96px; }
+  /* rows were being squashed together because the drawer is a short flex column */
+  .main-nav > a, .main-nav > .has-drop, .main-nav > .mobile-contact { flex-shrink: 0; }
+  .main-nav > a { min-height: 45px; }
+  .drop a { display: block; min-height: 40px; }
+  /* bigger tap area for the social icons inside the drawer */
+  .mobile-contact .socials { height: auto; }
+  .mobile-contact .socials a { padding: 12px 6px; }
+}
+
+/* --- Study-page hero title: keep clear of the screen edges on tablets too --- */
+.au-hero { padding-left: var(--gutter); padding-right: var(--gutter); }
+
+/* --- Who-we-are "Connected with 500+ institutes" badge ---
+       it was positioned inside the narrow right-hand photo, so on very small
+       phones it overflowed the screen. Anchor it to the whole collage instead. */
+@media (max-width: 700px) {
+  .wwa-photos .p2 { position: static; }
+  .wwa-connected { left: 10px; right: 10px; width: auto; max-width: calc(100% - 20px); }
+  .wwa-connected > div { min-width: 0; }
+  .wwa-connected h4, .wwa-connected p { overflow-wrap: anywhere; }
+}
+
+/* --- Small tap targets on phones/tablets --- */
+@media (max-width: 1024px) {
+  .btn-sm { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  .blog-card h3 a, .blog-list a, .sidebar a { display: inline-block; padding: 6px 0; }
+}
+
+/* long country names in the study-page hero title on very small phones */
+@media (max-width: 600px) {
+  .au-hero h1 { font-size: clamp(22px, 7.2vw, 28px); overflow-wrap: anywhere; max-width: 100%; }
+}
+
+
+/* =========================================================
+   8. Feedback round 3
+   ========================================================= */
+
+/* ---- 8.1  Header: hide the search icon, bigger dropdown arrow ---- */
+.nav-search { display: none !important; }
+@media (min-width: 1025px) {
+  .has-drop > span::after { font-size: 26px; line-height: 1; vertical-align: -2px; margin-left: 2px; }
+}
+
+/* ---- 8.2  Slimmer mobile: header, hero, sections ---- */
+@media (max-width: 760px) {
+  :root { --gutter: 16px; }
+  .section { padding: 40px 0; }
+  .section-sm { padding: 32px 0; }
+  .site-footer { padding-top: 52px; }
+  .site-footer .container.footer-grid { padding-bottom: 44px; gap: 28px; }
+  .banner { padding-top: 28px; padding-bottom: 28px; }
+}
+@media (max-width: 600px) {
+  .nav-wrap { min-height: 72px; }
+  .logo img { width: 150px; height: 54px; }
+  .hero { min-height: 0; }
+  .hero .container { min-height: 520px; padding-top: 48px; padding-bottom: 44px; }
+}
+
+/* ---- 8.3  Home page: breathing room between the big blocks ---- */
+.stats { margin-top: 20px; }
+.schedule { margin-top: 0; }
+@media (max-width: 760px) {
+  .stats { margin-top: 0; }
+  .schedule { margin-top: 0; }
+}
+
+/* ---- 8.4  Picture popup (lightbox) — styles used by js/main.js ---- */
+.lb-overlay {
+  position: fixed; inset: 0; z-index: 300; display: none;
+  align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .88); padding: 64px 16px 24px; cursor: zoom-out;
+}
+.lb-overlay.open { display: flex; }
+.lb-overlay img {
+  display: block; margin: auto; width: auto; height: auto;
+  max-width: 100%; max-height: 100%; object-fit: contain;
+  background: #fff; border-radius: 6px; cursor: default;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+}
+.lb-close {
+  position: absolute; top: 14px; right: 14px; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: #fff; color: #111; cursor: pointer;
+  font-size: 0; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+.lb-close::before, .lb-close::after {
+  content: ""; position: absolute; width: 20px; height: 2px; background: currentColor; border-radius: 2px;
+}
+.lb-close::before { transform: rotate(45deg); }
+.lb-close::after { transform: rotate(-45deg); }
+.lb-close:hover { background: var(--brand); color: #fff; }
+@media (max-width: 600px) {
+  .lb-overlay { padding: 60px 10px 16px; }
+  .lb-close { top: 10px; right: 10px; width: 42px; height: 42px; }
+}
+
+/* ---- 8.5  Footer bottom bar centred on phones ---- */
+@media (max-width: 760px) {
+  .footer-bottom { text-align: center; }
+  .footer-bottom .container { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+  .footer-bottom .copy { font-size: 14px; line-height: 22px; }
+  .footer-bottom .call-wa { justify-content: center; text-align: left; gap: 14px; }
+  .footer-bottom .call-wa svg { width: 44px; height: 44px; }
+  .footer-bottom .cw strong { font-size: 26px; line-height: 32px; }
+  .footer-bottom .cw small { font-size: 14px; }
+}
+
+/* ---- 8.6  Floating call button: remove the red tick, keep a clean green button ---- */
+.float-cta::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%;
+  border: 0; border-radius: 50%; background: transparent center / 26px 26px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E");
+}
+
+/* ---- 8.7  Immigration Expert: slimmer on phones (desktop untouched) ---- */
+@media (max-width: 767px) {
+  .ie-wrap { padding: 0 14px; }
+  .ie-top { padding: 20px 0 28px; }
+  .ie-card { border-radius: 18px; }
+  .ie-photo { aspect-ratio: 1 / 1; }
+  .ie-body { padding: 22px 18px 26px; }
+  .ie-role { font-size: 14px; line-height: 22px; margin-bottom: 4px; }
+  .ie-body h3 { font-size: 23px; line-height: 30px; margin-bottom: 10px; }
+  .ie-short { font-size: 15px; line-height: 25px; margin-bottom: 20px; }
+  .ie-list { gap: 12px; margin-bottom: 22px; }
+  .ie-list li { font-size: 14.5px; line-height: 22px; gap: 12px; align-items: flex-start; }
+  .ie-list svg { width: 18px; height: 18px; margin-top: 2px; }
+  .ie-social a { width: 40px; height: 40px; }
+  .ie-info-sec { padding: 28px 0 44px; }
+  .ie-info-sec h2 { font-size: 26px; margin-bottom: 18px; }
+  .ie-info-sec p { font-size: 15px; line-height: 26px; margin-bottom: 16px; }
+  .ie-btn { height: 54px; padding: 0 20px 0 26px; gap: 12px; font-size: 14px; }
+}
+
+/* ---- 8.8  Our Services pages ---- */
+.coming-soon { min-height: 300px; display: grid; place-items: center; text-align: center; }
+.coming-soon h2 { margin: 0; font-size: clamp(26px, 4vw, 40px); color: var(--heading, #111); }
+@media (max-width: 760px) { .coming-soon { min-height: 220px; } }
+
+/* ---- 8.9  Study pages: videos fit their boxes, partner universities 2 per row ---- */
+/* the thumbnails are ~2.03 : 1 — a 16:9 box with "cover" was cropping them */
+.au-videos .video-card, .video-card {
+  aspect-ratio: 355 / 174; background-size: 100% 100%; background-position: center;
+  background-repeat: no-repeat; border-radius: 6px; overflow: hidden;
+}
+@media (max-width: 600px) {
+  .au-videos { gap: 16px; }
+  .au-unis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; margin-top: 28px; }
+  .au-unis img { width: 100%; max-width: 170px; height: auto; aspect-ratio: 1; margin-bottom: 8px; }
+  .au-unis h4 { font-size: 13px; line-height: 18px; }
+}
+
+/* ---- 8.10  Student Inquiries + Partnership forms: tighter gaps ----
+   every field had <br><br> + 25px margin (~85px between fields) */
+.spec-form br { display: none; }
+.spec-form label.field { margin-bottom: 22px; }
+.spec-form p.field { margin: 26px 0 12px; font-size: 16px; font-weight: 700; color: var(--heading); }
+.spec-form > :first-child { margin-top: 0; }
+.spec-form .opt + label.field,
+.spec-form .radio-row + label.field { margin-top: 26px; }
+.spec-form .radio-row { margin-bottom: 4px; }
+.spec-form .consent { margin: 30px 0 14px; }
+.spec-form .btn-submit { margin-top: 18px; }
+@media (max-width: 760px) {
+  .spec-form label.field { margin-bottom: 16px; }
+  .spec-form p.field { margin: 20px 0 10px; }
+  .spec-form .opt + label.field, .spec-form .radio-row + label.field { margin-top: 20px; }
+  .spec-form .consent { margin: 22px 0 12px; }
+  .form-page { padding-top: 36px; padding-bottom: 56px; }
+}
+
+/* ---- 8.11  Contact page on phones: map on top, form underneath ----
+   (my earlier tablet rule in section 5 out-ranked the 900px collapse) */
+@media (max-width: 900px) {
+  .contact-split { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .contact-split .map-panel { order: 1; min-height: 280px; }
+  .contact-split .contact-form { order: 2; }
+}
+
+/* ---- 8.12  Blog posts: wide tables scroll inside the article instead of stretching the page ---- */
+.blog-post { overflow-wrap: anywhere; }
+.blog-post table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; -webkit-overflow-scrolling: touch; }
+.blog-post th, .blog-post td { border: 1px solid #e3e3e3; padding: 8px 10px; text-align: left; vertical-align: top; }
+.blog-post iframe, .blog-post video, .blog-post img { max-width: 100%; }
+.blog-post pre { max-width: 100%; overflow-x: auto; }
+@media (max-width: 1338px) { .blog-post, .blog-back { margin-left: auto; margin-right: auto; } }
+
+/* keep the call number clear of the floating buttons at the very bottom of the page */
+@media (max-width: 760px) { .footer-bottom { padding-bottom: 88px; } }
+
+/* ---- Study pages: YouTube video cards ---- */
+.au-videos .yt-card { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.au-videos .yt-card img, .au-videos .yt-card iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.au-videos .yt-card .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+/* ---- Our Services pages: "Content Coming Soon" at the top ---- */
+.section.coming-top { padding-top: 56px; }
+.coming-top .coming-soon { min-height: 0; }
+
+/* Home page: no gap between the hero slider and the red stats bar */
+.stats { margin-top: 0; }
+
+/* "Content Coming Soon" area: 60% of the screen height, text in the middle */
+.section.coming-top { min-height: 60vh; padding: 0; display: grid; align-items: center; }
+
+/* ---- Inquiry and Partnership forms: desktop only ---- */
+@media (min-width: 1025px) {
+  .spec-form { max-width: 770px; margin-left: auto; margin-right: auto; }
+  .spec-form label.field { display: block; width: 100% !important; max-width: none; }
+  .spec-form .field input { display: block; width: 100%; max-width: none; box-sizing: border-box; }
+  /* Student Inquiries: slightly bigger text */
+  .inquiry-form label.field, .inquiry-form p.field, .inquiry-form .opt, .inquiry-form .consent { font-size: 18px; }
+  .inquiry-form input::placeholder { font-size: 17px; }
+}
+
+/* Floating WhatsApp button: no "eligibility" bubble */
+.float-cta::before { display: none; }

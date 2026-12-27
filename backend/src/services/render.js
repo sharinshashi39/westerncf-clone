@@ -1,0 +1,327 @@
+const fs = require('fs');
+const path = require('path');
+const { renderTypedSection, isTypedSection } = require('./sectionTemplates');
+const { DEFAULT_SETTINGS } = require('../config/defaults');
+
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const TEXT_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'a', 'button', 'strong', 'small', 'li', 'label', 'th', 'td', 'figcaption', 'blockquote', 'summary']);
+const ATTR_FIELDS = {
+  img: ['src', 'alt'],
+  a: ['href', 'title'],
+  input: ['placeholder', 'value'],
+  source: ['src'],
+  iframe: ['src'],
+};
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function decodeEntities(s) {
+  return String(s ?? '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(parseInt(code, 10)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
+}
+
+function slugFromFilename(file) {
+  return path.basename(file, '.html').toLowerCase();
+}
+
+function extractMainBounds(html) {
+  const m = html.match(/<main\b[^>]*>/i);
+  if (!m) return null;
+  const openStart = m.index;
+  const contentStart = openStart + m[0].length;
+  const contentEnd = html.indexOf('</main>', contentStart);
+  if (contentEnd < 0) return null;
+  return { openTag: m[0], openStart, contentStart, contentEnd };
+}
+
+function labelFromHtml(html, index) {
+  const heading = html.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i);
+  if (heading) {
+    const text = decodeEntities(heading[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+    if (text) return text.slice(0, 60);
+  }
+  const cls = html.match(/class="([^"]+)"/i);
+  if (cls) return cls[1].split(/\s+/).slice(0, 2).join(' ');
+  return 'Section ' + (index + 1);
+}
+
+function splitTopLevel(html) {
+  const tagRe = /<!--[\s\S]*?-->|<\/?[a-zA-Z][\w:-]*\b[^>]*>/g;
+  let depth = 0;
+  let start = 0;
+  const blocks = [];
+  let m;
+  while ((m = tagRe.exec(html))) {
+    if (m[0].startsWith('<!--')) continue;
+    const isClose = m[0].startsWith('</');
+    const tag = m[0].match(/^<\/?([a-zA-Z][\w:-]*)/)[1].toLowerCase();
+    if (VOID_TAGS.has(tag)) continue;
+    if (!isClose) depth++;
+    else {
+      depth--;
+      if (depth === 0) {
+        const chunk = html.slice(start, tagRe.lastIndex);
+        if (chunk.trim()) blocks.push({ start, end: tagRe.lastIndex, html: chunk });
+        start = tagRe.lastIndex;
+      }
+    }
+  }
+  const tail = html.slice(start);
+  if (tail.trim()) blocks.push({ start, end: html.length, html: tail });
+  return depth === 0 && blocks.length ? blocks : [{ start: 0, end: html.length, html }];
+}
+
+function appendAnswerFields(sectionHtml, fields) {
+  const re = /<div\b([^>]*)>([\s\S]*?)<\/div>/gi;
+  let m;
+  let nextId = fields.length;
+  while ((m = re.exec(sectionHtml)) !== null) {
+    const attrs = m[1] || '';
+    const clsM = attrs.match(/class\s*=\s*"([^"]*)"/i) || attrs.match(/class\s*=\s*'([^']*)'/i);
+    const cls = clsM ? clsM[1] : '';
+    if (!/(^|\s)answer(\s|$)/i.test(cls)) continue;
+    const inner = m[2];
+    const openEnd = m.index + m[0].indexOf('>') + 1;
+    const closeStart = m.index + m[0].lastIndexOf('</div');
+    const text = decodeEntities(inner).replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    nextId++;
+    fields.push({ id: 'f' + nextId, kind: 'text', tag: 'div', attr: '', label: 'Answer · ' + text.slice(0, 48), value: text, start: openEnd, end: closeStart });
+  }
+}
+
+function extractFields(sectionHtml) {
+  const fields = [];
+  const tagRe = /<(\/?)([a-zA-Z][\w:-]*)\b([^>]*)>/g;
+  const stack = [];
+  let prevEnd = 0;
+  let m;
+
+  function addField(kind, tag, attr, label, value, start, end) {
+    fields.push({ id: 'f' + (fields.length + 1), kind, tag, attr: attr || '', label, value, start, end });
+  }
+
+  while ((m = tagRe.exec(sectionHtml))) {
+    const isClose = m[1] === '/';
+    const tag = m[2].toLowerCase();
+    const attrs = m[3] || '';
+    const textChunk = sectionHtml.slice(prevEnd, m.index);
+
+    if (textChunk.trim()) {
+      const relevant = stack.filter((t) => TEXT_TAGS.has(t));
+      const blocked = stack.some((t) => ['script', 'style', 'svg'].includes(t));
+      if (relevant.length && !blocked) {
+        const parentTag = relevant[relevant.length - 1];
+        const clean = decodeEntities(textChunk).replace(/\s+/g, ' ').trim();
+        if (clean) {
+          addField('text', parentTag, '', parentTag.toUpperCase() + ' · ' + clean.slice(0, 48), decodeEntities(textChunk), prevEnd, m.index);
+        }
+      }
+    }
+
+    if (!isClose) {
+      if (ATTR_FIELDS[tag]) {
+        const attrRe = /([a-zA-Z_:][\w:.-]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g;
+        let am;
+        while ((am = attrRe.exec(attrs))) {
+          const attr = am[1].toLowerCase();
+          if (!ATTR_FIELDS[tag].includes(attr)) continue;
+          const val = am[3] !== undefined ? am[3] : am[4] !== undefined ? am[4] : am[5] || '';
+          const valStart = m.index + 1 + tag.length + am.index + am[0].indexOf(am[2]);
+          const qOffset = am[2].startsWith('"') || am[2].startsWith("'") ? 1 : 0;
+          addField('attr', tag, attr, tag.toUpperCase() + ' ' + attr + ' · ' + val.slice(0, 40), decodeEntities(val), valStart + qOffset, valStart + am[2].length - qOffset);
+        }
+      }
+      if (!VOID_TAGS.has(tag) && !/\/>$/.test(m[0])) stack.push(tag);
+    } else {
+      const idx = stack.lastIndexOf(tag);
+      if (idx >= 0) stack.splice(idx);
+    }
+    prevEnd = tagRe.lastIndex;
+  }
+
+  appendAnswerFields(sectionHtml, fields);
+  return fields.sort((a, b) => a.start - b.start).map((f, i) => ({ ...f, id: 'f' + (i + 1) }));
+}
+
+function buildSkeleton(html, fields) {
+  let out = html;
+  const sorted = [...fields].sort((a, b) => b.start - a.start);
+  for (const f of sorted) {
+    out = out.slice(0, f.start) + '{{FIELD:' + f.id + '}}' + out.slice(f.end);
+  }
+  return out;
+}
+
+function renderSection(skeleton, fields, values = {}) {
+  return skeleton.replace(/\{\{FIELD:([^}]+)\}\}/g, (m, id) => {
+    let val = '';
+    if (values && Object.prototype.hasOwnProperty.call(values, id)) val = values[id];
+    else {
+      const f = fields.find((x) => x.id === id);
+      val = f ? f.value : '';
+    }
+    return esc(String(val ?? ''));
+  });
+}
+
+function replaceAllLiteral(str, find, repl) {
+  if (!find || find === repl) return str;
+  return str.split(find).join(repl);
+}
+
+function digits(s) {
+  return String(s || '').replace(/\D/g, '');
+}
+
+function applySettings(html, settings) {
+  if (!settings) return html;
+  const s = { ...DEFAULT_SETTINGS, ...settings };
+  const d = DEFAULT_SETTINGS;
+  let out = html;
+
+  if (s.openingHours !== d.openingHours) {
+    out = replaceAllLiteral(out, 'Opening Time : ' + d.openingHours, 'Opening Time : ' + esc(s.openingHours));
+  }
+  if (s.locationUrl !== d.locationUrl) {
+    out = replaceAllLiteral(out, d.locationUrl, esc(s.locationUrl));
+  }
+  if (s.siteName !== d.siteName) {
+    out = replaceAllLiteral(out, '<h4>' + d.siteName + '</h4>', '<h4>' + esc(s.siteName) + '</h4>');
+    out = replaceAllLiteral(out, d.siteName + '. All Rights Reserved', esc(s.siteName) + '. All Rights Reserved');
+    out = replaceAllLiteral(out, 'alt="' + d.siteName + '"', 'alt="' + esc(s.siteName) + '"');
+  }
+  if (s.logo !== d.logo) out = replaceAllLiteral(out, 'src="' + d.logo + '"', 'src="' + esc(s.logo) + '"');
+  if (s.footerLogo !== d.footerLogo) out = replaceAllLiteral(out, 'src="' + d.footerLogo + '"', 'src="' + esc(s.footerLogo) + '"');
+
+  if (s.mobileAddress !== d.mobileAddress) {
+    out = replaceAllLiteral(out, d.mobileAddress, esc(s.mobileAddress));
+  } else if (s.address !== d.address) {
+    out = replaceAllLiteral(out, d.mobileAddress, esc(s.address));
+  }
+  if (s.address !== d.address) {
+    out = replaceAllLiteral(out, d.address, esc(s.address));
+  }
+
+  if (s.headerPhone !== d.headerPhone) {
+    out = replaceAllLiteral(out, '>' + d.headerPhone + '<', '>' + esc(s.headerPhone) + '<');
+  }
+  if (s.shortPhone !== d.shortPhone) {
+    out = replaceAllLiteral(out, '>' + d.shortPhone + '<', '>' + esc(s.shortPhone) + '<');
+    out = replaceAllLiteral(out, 'tel:' + digits(d.shortPhone), 'tel:' + digits(s.shortPhone));
+  }
+  if (s.phone !== d.phone) {
+    out = replaceAllLiteral(out, 'Phone: ' + d.phone, 'Phone: ' + esc(s.phone));
+    if (s.headerPhone === d.headerPhone) {
+      out = replaceAllLiteral(out, '>' + d.headerPhone + '<', '>' + esc(s.phone) + '<');
+    }
+    if (s.shortPhone === d.shortPhone) {
+      const newShort = digits(s.phone).slice(-11) || s.phone;
+      out = replaceAllLiteral(out, '>' + d.shortPhone + '<', '>' + esc(newShort) + '<');
+      out = replaceAllLiteral(out, 'tel:' + digits(d.shortPhone), 'tel:' + digits(s.phone || newShort));
+    }
+    out = replaceAllLiteral(out, 'tel:' + digits(d.headerPhone), 'tel:' + digits(s.phone));
+    out = replaceAllLiteral(out, d.phone, esc(s.phone));
+  }
+
+  if (s.whatsappUrl !== d.whatsappUrl) {
+    out = replaceAllLiteral(out, d.whatsappUrl, esc(s.whatsappUrl));
+  } else if (s.whatsapp !== d.whatsapp) {
+    out = replaceAllLiteral(out, d.whatsappUrl, 'https://wa.me/' + digits(s.whatsapp));
+  }
+  if (s.whatsapp !== d.whatsapp) {
+    out = replaceAllLiteral(out, 'WhatsApp: ' + d.whatsapp, 'WhatsApp: ' + esc(s.whatsapp));
+    out = replaceAllLiteral(out, d.whatsapp, esc(s.whatsapp));
+  }
+
+  if (s.callWaUrl !== d.callWaUrl) {
+    out = replaceAllLiteral(out, d.callWaUrl, esc(s.callWaUrl));
+  } else if (s.callWaPhone !== d.callWaPhone) {
+    out = replaceAllLiteral(out, d.callWaUrl, 'tel:' + digits(s.callWaPhone));
+  }
+  if (s.callWaPhone !== d.callWaPhone) {
+    out = replaceAllLiteral(out, d.callWaPhone, esc(s.callWaPhone));
+  }
+
+  if (s.email !== d.email) out = replaceAllLiteral(out, d.email, esc(s.email));
+
+  const socialMap = { facebook: d.facebook, youtube: d.youtube, instagram: d.instagram, tiktok: d.tiktok, linkedin: d.linkedin };
+  for (const key of Object.keys(socialMap)) {
+    if (s[key] && s[key] !== socialMap[key]) {
+      out = replaceAllLiteral(out, socialMap[key], esc(s[key]));
+    }
+  }
+
+  if (s.footerAbout && s.footerAbout !== d.footerAbout) {
+    out = replaceAllLiteral(out, d.footerAbout, esc(s.footerAbout));
+  }
+  if (s.copyright && s.copyright !== d.copyright) {
+    out = replaceAllLiteral(out, d.copyright, esc(s.copyright));
+  }
+
+  return out;
+}
+
+async function renderPage(slug, cols, mode = 'published') {
+  const pageDoc = await cols.pages.findOne({ _id: slug });
+  if (!pageDoc) return null;
+
+  const settingsDoc = await cols.settings.findOne({ _id: 'main' });
+
+  // Preserved baseline shell (stored in the page doc at seed time). Inject a
+  // <base> so relative URLs resolve from the site root on any page path.
+  const head = String(pageDoc.shellHead || '').replace('<head>', '<head>\n<base href="/">');
+
+  let sections = [];
+  if (pageDoc) {
+    const candidates = mode === 'preview' ? pageDoc.sections : (pageDoc.publishedSections || []);
+    if (Array.isArray(candidates) && candidates.length) sections = candidates;
+    else sections = pageDoc.sections || [];
+  }
+
+  let renderedSections = '';
+  if (sections.length) {
+    const ordered = [...sections].filter((s) => s.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
+    for (const sec of ordered) {
+      if (isTypedSection(sec)) {
+        renderedSections += renderTypedSection(sec);
+      } else {
+        const data = sec.data || {};
+        renderedSections += renderSection(data.htmlSkeleton || '', data.fields || [], data.values || {});
+      }
+    }
+  }
+
+  let html = head + renderedSections + '\n' + String(pageDoc.shellTail || '');
+  html = applySettings(html, settingsDoc);
+  return html;
+}
+
+module.exports = {
+  esc,
+  decodeEntities,
+  digits,
+  slugFromFilename,
+  extractMainBounds,
+  splitTopLevel,
+  labelFromHtml,
+  extractFields,
+  buildSkeleton,
+  renderSection,
+  replaceAllLiteral,
+  applySettings,
+  renderPage,
+};
