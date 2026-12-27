@@ -45,4 +45,26 @@ export const api = {
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   },
+
+  // Blog 3A: writers / categories / tags
+  blogMeta: () => request('/api/blog/meta'),
+  listWriters: () => request('/api/blog/writers'),
+  saveWriter: (id, body) => id ? request(`/api/blog/writers/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }) : request('/api/blog/writers', { method: 'POST', body: JSON.stringify(body) }),
+  deleteWriter: (id) => request(`/api/blog/writers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listCategories: () => request('/api/blog/categories'),
+  saveCategory: (id, body) => id ? request(`/api/blog/categories/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }) : request('/api/blog/categories', { method: 'POST', body: JSON.stringify(body) }),
+  deleteCategory: (id) => request(`/api/blog/categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listTags: () => request('/api/blog/tags'),
+  saveTag: (id, body) => id ? request(`/api/blog/tags/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }) : request('/api/blog/tags', { method: 'POST', body: JSON.stringify(body) }),
+  deleteTag: (id) => request(`/api/blog/tags/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  // Blog 3B: posts
+  listPosts: (params = {}) => request(`/api/blog/posts?${new URLSearchParams(params).toString()}`),
+  getPost: (id) => request(`/api/blog/posts/${encodeURIComponent(id)}`),
+  savePost: (id, body) => id ? request(`/api/blog/posts/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }) : request('/api/blog/posts', { method: 'POST', body: JSON.stringify(body) }),
+  deletePost: (id) => request(`/api/blog/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  // Blog 3C: bulk upload
+  validateBulkPosts: (posts) => request('/api/blog/bulk/validate', { method: 'POST', body: JSON.stringify({ posts }) }),
+  importBulkPosts: (posts) => request('/api/blog/bulk/import', { method: 'POST', body: JSON.stringify({ posts }) }),
 };

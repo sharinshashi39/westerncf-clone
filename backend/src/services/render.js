@@ -284,6 +284,11 @@ async function renderPage(slug, cols, mode = 'published') {
   // Preserved baseline shell (stored in the page doc at seed time). Inject a
   // <base> so relative URLs resolve from the site root on any page path.
   const head = String(pageDoc.shellHead || '').replace('<head>', '<head>\n<base href="/">');
+  const seoTitle = (pageDoc.seo && pageDoc.seo.title) || pageDoc.title;
+  const seoDesc = (pageDoc.seo && pageDoc.seo.description) || '';
+  let finalHead = head;
+  if (seoTitle) finalHead = finalHead.replace(/<title>[^<]*<\/title>/, `<title>${seoTitle}</title>`);
+  if (seoDesc) finalHead = finalHead.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${seoDesc}">`);
 
   let sections = [];
   if (pageDoc) {
@@ -305,7 +310,7 @@ async function renderPage(slug, cols, mode = 'published') {
     }
   }
 
-  let html = head + renderedSections + '\n' + String(pageDoc.shellTail || '');
+  let html = finalHead + renderedSections + '\n' + String(pageDoc.shellTail || '');
   html = applySettings(html, settingsDoc);
   return html;
 }

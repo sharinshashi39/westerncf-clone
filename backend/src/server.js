@@ -20,6 +20,7 @@ const menusRoutes = require('./routes/menus');
 const dashboardRoutes = require('./routes/dashboard');
 const mediaRoutes = require('./routes/media');
 const adminUsersRoutes = require('./routes/adminUsers');
+const blogRoutes = require('./routes/blog');
 
 const app = express();
 const PORT = Number(process.env.PORT || process.env.BACKEND_PORT || 4000);
@@ -49,6 +50,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/menus', menusRoutes);
 app.use('/api/media', mediaRoutes);
 app.use('/api/admin-users', adminUsersRoutes);
+app.use('/api/blog', blogRoutes);
 
 app.use((err, req, res, next) => {
   console.error('[Backend Error]', err);

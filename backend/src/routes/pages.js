@@ -214,6 +214,10 @@ router.put('/pages/:slug', requireAuth, async (req, res, next) => {
     const cols = await collections();
     const now = new Date().toISOString();
     const body = req.body || {};
+    // Whitelist: PUT may only edit content/metadata, never lifecycle fields.
+    delete body.status;
+    delete body.publishedSections;
+    delete body.publishedAt;
     const existing = await cols.pages.findOne({ _id: slug });
     if (!existing) return res.status(404).json({ error: 'Page not found' });
     const merged = {

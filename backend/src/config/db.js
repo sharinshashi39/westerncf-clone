@@ -30,6 +30,10 @@ const COLLECTIONS = [
   'teams',
   'teamMembers',
   'studyCountries',
+  'writers',
+  'categories',
+  'tags',
+  'blogPosts',
 ];
 
 const CLONE_TEMPLATE_DIR = path.join(__dirname, '..', '..', '..', '..', 'westerncf-clone', 'backend', 'templates');
