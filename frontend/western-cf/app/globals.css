@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand: #E8202F;
+  --color-adminbg: #F4F5F7;
+  --color-adminside: #1A1B1F;
+}
+
+#admin-root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #F4F5F7;
+  min-height: 100vh;
+  color: #1F2329;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+#admin-root input,
+#admin-root textarea,
+#admin-root select,
+#admin-root button {
+  font-family: inherit;
+}

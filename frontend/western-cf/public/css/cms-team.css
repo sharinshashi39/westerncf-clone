@@ -1,0 +1,36 @@
+/* Team selector added for the admin-managed team groups.
+   Uses the site's own design tokens; loaded only on team.html. */
+.cms-team-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: -20px 0 46px;
+}
+.cms-team-tab {
+  appearance: none;
+  border: 1px solid var(--line, #dce1e4);
+  background: #fff;
+  color: var(--ink, #1a1c20);
+  font-family: var(--font-body, Roboto, Arial, sans-serif);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm, 3px);
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.cms-team-tab:hover { border-color: var(--brand, #e8202f); color: var(--brand, #e8202f); }
+.cms-team-tab.active {
+  background: var(--brand, #e8202f);
+  border-color: var(--brand, #e8202f);
+  color: #fff;
+}
+.cms-team-count { opacity: .8; font-size: 14px; margin-left: 2px; }
+.cms-team-panel { display: none; }
+.cms-team-panel.active { display: block; }
+@media (max-width: 600px) {
+  .cms-team-tabs { gap: 8px; margin-bottom: 32px; }
+  .cms-team-tab { font-size: 14px; padding: 8px 14px; }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "westerncf-cms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Western Consulting Firm CMS — Next.js (.js + Tailwind) frontend + Express/MongoDB Atlas backend",
+  "scripts": {
+    "install:backend": "npm --prefix backend install",
+    "install:frontend": "npm --prefix frontend/western-cf install",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend/western-cf run dev",
+    "dev": "node scripts/run-both.js dev",
+    "build": "npm --prefix frontend/western-cf run build",
+    "lint": "npm --prefix frontend/western-cf run lint",
+    "start:backend": "npm --prefix backend run start",
+    "start:frontend": "npm --prefix frontend/western-cf run start",
+    "start": "node scripts/run-both.js start"
+  }
+}

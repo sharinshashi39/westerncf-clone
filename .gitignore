@@ -1,0 +1,7 @@
+node_modules
+backend/node_modules
+frontend/western-cf/node_modules
+frontend/western-cf/.next
+.env.local
+backend/.env
+frontend/western-cf/.env.local
