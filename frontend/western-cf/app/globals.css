@@ -1,9 +1,51 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-brand: #E8202F;
-  --color-adminbg: #F4F5F7;
-  --color-adminside: #1A1B1F;
+  /* Colors — mapped 1:1 from public/css/tokens.css */
+  --color-brand:        #E8202F;
+  --color-brand-dark:   #C4161C;
+  --color-brand-deep:   #6D0808;
+  --color-brand-darker: #2C0203;
+  --color-brand-soft:   #FCEAEC;
+  --color-ink:          #1A1C20;
+  --color-ink-2:        #222222;
+  --color-paper:        #ffffff;
+  --color-mist:         #EEF1F5;
+  --color-mist-2:       #E7EAEF;
+  --color-line:         #DCE1E4;
+  --color-muted:        #6F6F6F;
+  --color-muted-2:      #83868C;
+  --color-muted-3:      #A6ABB2;
+  --color-green:        #1FA34C;
+  --color-link:         #2371FF;
+  --color-heading:      #111111;
+  --color-nav-text:     #222222;
+  --color-body-text:    #666666;
+  --color-input-border: #CCCCCC;
+  --color-footer-bg:    #1A1B1F;
+  --color-check-green:  #1A8A2E;
+  --color-submit-green: #1DB954;
+  --color-table-head:   #D9EDF7;
+  --color-table-zebra:  #F9F9F9;
+
+  /* Fonts */
+  --font-body: "Roboto", Arial, sans-serif;
+  --font-head: "Roboto Slab", Georgia, serif;
+  --font-sans: "Roboto", Arial, sans-serif;
+  --font-serif: "Roboto Slab", Georgia, serif;
+
+  /* Radii */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+
+  /* Shadows */
+  --shadow-card: 0 8px 28px rgba(26,28,32,.08);
+  --shadow-card-hover: 0 16px 38px rgba(26,28,32,.16);
+
+  /* Spacing / layout */
+  --spacing-gutter: 24px;
+  --max-width-container: 1290px;
 }
 
 #admin-root {

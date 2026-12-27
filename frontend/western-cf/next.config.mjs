@@ -18,12 +18,6 @@ const nextConfig = {
       { source: '/:path((?!admin|site|api|uploads|_next|index\\.html).*)', destination: '/site/:path' },
     ];
   },
-  async redirects() {
-    return [
-      { source: "/", destination: "/index.html", permanent: true },
-    ];
-  },
-  images: { unoptimized: true },
 };
 
 export default nextConfig;

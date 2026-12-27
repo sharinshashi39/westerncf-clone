@@ -182,58 +182,24 @@ export default function AdminShell({ children }) {
   };
 
   const renderGroupRow = (name) => {
-    const kids = groupKids(name);
     const active = groupIsActive(name);
-    const expanded = searchMode || openGroups.has(name);
     const gpath = `/admin/pages/group/${encodeURIComponent(name)}`;
     return (
       <div key={name} style={{ marginBottom: 2 }}>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Link
-            href={gpath}
-            style={{
-              flex: 1, display: 'block', padding: '6px 18px 6px 48px', fontSize: 12.5, textDecoration: 'none',
-              color: active ? '#E82030' : '#374151',
-              background: active ? '#fdecee' : 'transparent',
-              borderLeft: active ? '3px solid #E82030' : '3px solid transparent',
-            }}
-          >
-            {name}
-            {typeof pagesByGroup[name]?.length === 'number' && (
-              <span style={{ marginLeft: 6, fontSize: 10, color: '#9ca3af' }}>({pagesByGroup[name].length})</span>
-            )}
-          </Link>
-          {kids.length > 0 && (
-            <button
-              type="button"
-              aria-label={`Toggle ${name}`}
-              onClick={(e) => { e.stopPropagation(); toggleGroup(name); }}
-              style={{
-                width: 24, height: 24, border: 0, background: 'transparent', cursor: 'pointer',
-                color: active ? '#E82030' : '#6b7280', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 9,
-              }}
-            >
-              {arrow(expanded)}
-            </button>
+        <Link
+          href={gpath}
+          style={{
+            display: 'block', padding: '6px 18px 6px 48px', fontSize: 12.5, textDecoration: 'none',
+            color: active ? '#E82030' : '#374151',
+            background: active ? '#fdecee' : 'transparent',
+            borderLeft: active ? '3px solid #E82030' : '3px solid transparent',
+          }}
+        >
+          {name}
+          {typeof pagesByGroup[name]?.length === 'number' && (
+            <span style={{ marginLeft: 6, fontSize: 10, color: '#9ca3af' }}>({pagesByGroup[name].length})</span>
           )}
-        </div>
-        {expanded && kids.map((k) => {
-          const kActive = pathname === k.href || pathname.startsWith(k.href + '/');
-          return (
-            <Link
-              key={k.slug}
-              href={k.href}
-              style={{
-                display: 'block', padding: '5px 18px 5px 68px', fontSize: 12, textDecoration: 'none',
-                color: kActive ? '#E82030' : '#374151',
-                background: kActive ? '#fdecee' : 'transparent',
-                borderLeft: kActive ? '3px solid #E82030' : '3px solid transparent',
-              }}
-            >
-              {k.label}
-            </Link>
-          );
-        })}
+        </Link>
       </div>
     );
   };

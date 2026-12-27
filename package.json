@@ -14,6 +14,7 @@
     "lint": "npm --prefix frontend/western-cf run lint",
     "seed": "node scripts/seed.js",
     "verify:parity": "node scripts/verify-parity.js",
+  "verify:next-parity": "node scripts/verify-next-parity.js",
     "start:backend": "npm --prefix backend run start",
     "start:frontend": "npm --prefix frontend/western-cf run start",
     "start": "node scripts/run-both.js start"

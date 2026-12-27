@@ -257,17 +257,47 @@ export default function PageEditorPage({ params }) {
             const val = isTypedSec
               ? (selectedSection?.data?.[f.id] ?? '')
               : (selectedSection?.data?.values?.[f.id] ?? f.value ?? '');
+            const rawLabel = f.label || f.id || '';
+            const plain = rawLabel.includes('·') ? rawLabel.split('·').slice(1).join('·').trim() : rawLabel;
+            const tag = rawLabel.split('·')[0].trim().toUpperCase();
+            const helper =
+              tag.startsWith('H1') ? 'The big title at the top of the page.' :
+              tag.startsWith('H2') ? 'A section heading.' :
+              tag.startsWith('H3') ? 'A smaller sub-heading.' :
+              tag.startsWith('H4') ? 'A small heading.' :
+              tag.startsWith('P') ? 'Paragraph text.' :
+              tag.startsWith('SPAN') ? 'Short text.' :
+              tag.startsWith('IMG SRC') ? 'Image file path (e.g. assets/img/photo.jpg).' :
+              tag.startsWith('IMG ALT') ? 'Description of the image for accessibility.' :
+              tag.startsWith('A HREF') ? 'Link destination (page or URL).' :
+              tag.startsWith('A ') ? 'Link text shown to visitors.' :
+              tag.startsWith('LI') ? 'A list item.' :
+              tag.startsWith('STRONG') ? 'Bold text.' :
+              tag.startsWith('TH') ? 'Table column header.' :
+              tag.startsWith('TD') ? 'Table cell value.' :
+              tag.startsWith('LABEL') ? 'Form field label.' :
+              tag.startsWith('INPUT') ? 'Form input placeholder.' :
+              tag.startsWith('BUTTON') ? 'Button text.' :
+              tag.startsWith('SUMMARY') ? 'Question shown in the FAQ.' :
+              '';
+            const isImage = tag.startsWith('IMG');
+            const isLink = tag.startsWith('A ');
+            const group = isImage ? 'Images' : isLink ? 'Links & buttons' : (tag.startsWith('LI') || tag.startsWith('TH') || tag.startsWith('TD')) ? 'Lists & table rows' : 'Text';
             return (
-              <div key={f.id} style={{ marginBottom: 12 }}>
+              <div key={f.id} style={{ marginBottom: 14, padding: 10, border: '1px solid #e5e7eb', borderRadius: 6, background: '#fafafa' }}>
+                <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>{group}</div>
                 <label style={{ display: 'block' }}>
-                  <span style={{ fontSize: 11, color: '#374151', fontWeight: 600 }}>{f.label || f.id}</span>
+                  <span style={{ fontSize: 12, color: '#111', fontWeight: 600 }}>{plain || f.id}</span>
+                  {helper ? <span style={{ display: 'block', fontSize: 10, color: '#6b7280', marginTop: 2, fontWeight: 400 }}>{helper}</span> : null}
                   <input
                     value={val}
                     onChange={(e) => handleFieldChange(selected, f.id, e.target.value)}
-                    style={{ width: '100%', padding: 6, marginTop: 2, border: '1px solid #d1d5db', borderRadius: 4, fontSize: 12 }}
+                    placeholder={isImage ? 'assets/img/...' : ''}
+                    style={{ width: '100%', padding: 8, marginTop: 6, border: '1px solid #d1d5db', borderRadius: 4, fontSize: 13 }}
                   />
                 </label>
-                <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 2 }}>{String(val).length} chars</div>
+                <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4 }}>{String(val).length} characters{isImage && val ? ' · preview below' : ''}</div>
+                {isImage && val ? <img src={val.startsWith('http') ? val : '/' + val.replace(/^\/+/, '')} alt="" style={{ marginTop: 6, maxWidth: 120, maxHeight: 80, border: '1px solid #e5e7eb', borderRadius: 4 }} onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
               </div>
             );
           })}
