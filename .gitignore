@@ -11,3 +11,13 @@ node_modules/
 .env*
 
 .next/
+
+# Local-only prompt/rule notes (keep on disk, not tracked)
+KILO_CODE_*.md
+RULES_FOR_*.md
+
+# Runtime data + secrets (keep local, do not commit)
+backend/data/local-db.json
+
+# Allow the committed env template (un-ignore)
+!.env.local.example
