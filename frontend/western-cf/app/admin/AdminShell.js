@@ -29,8 +29,8 @@ function isActiveItem(href, pathname) {
 }
 
 const CANONICAL_GROUPS = [
-  'Main Pages', 'About Us', 'Our Services', 'Study Abroad', 'Country Guides',
-  'Inquiries', 'Courses', 'Blog', 'Contact', 'Partners', 'Legal', 'Shop',
+  'Main Pages', 'About Us', 'Our Services', 'Study Abroad',
+  'Inquiries', 'Blog', 'Contact', 'Partners', 'Legal',
 ];
 
 export default function AdminShell({ children }) {
@@ -71,7 +71,7 @@ export default function AdminShell({ children }) {
   const pagesByGroup = useMemo(() => {
     const map = {};
     for (const p of pages) {
-      const g = p.group || 'Ungrouped';
+      const g = p.group || 'Main Pages';
       (map[g] = map[g] || []).push(p);
     }
     for (const g of Object.keys(map)) {
@@ -128,7 +128,6 @@ export default function AdminShell({ children }) {
       label: 'WEBSITE PAGES',
       items: [
         { key: 'pages', label: 'Pages', expandable: true },
-        { key: 'study-countries', label: 'Study Countries', href: '/admin/study-countries' },
       ],
     },
     {

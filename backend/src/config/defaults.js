@@ -153,7 +153,6 @@ const ADMIN_MENU = [
     group: 'CONTENT',
     items: [
       { key: 'pages', label: 'Pages' },
-      { key: 'study-countries', label: 'Study Countries' },
       { key: 'services', label: 'Our Services' },
       { key: 'blog', label: 'Blog' },
       { key: 'team', label: 'Team' },

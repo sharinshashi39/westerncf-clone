@@ -91,7 +91,6 @@ router.post('/pages', requireAuth, async (req, res, next) => {
       || (type === 'country' || type === 'study-abroad-country' ? 'Study Abroad'
         : type === 'blog-post' ? 'Blog'
         : type === 'service' ? 'Our Services'
-        : type === 'course' ? 'Courses'
         : 'Main Pages');
     let sections = [];
     if (type === 'country' || type === 'study-abroad-country') {
@@ -152,16 +151,14 @@ router.get('/groups', requireAuth, async (req, res, next) => {
     const counts = {};
     const slugsByGroup = {};
     pages.forEach((p) => {
-      const g = p.group || 'Ungrouped';
+      const g = p.group || 'Main Pages';
       counts[g] = (counts[g] || 0) + 1;
       (slugsByGroup[g] = slugsByGroup[g] || []).push(p.slug);
     });
     const groups = CANONICAL_GROUPS.map((name) => ({ name, count: counts[name] || 0, custom: false, slugs: slugsByGroup[name] || [] }));
     Object.keys(counts).forEach((g) => {
-      if (g === 'Ungrouped') return;
       if (!CANONICAL_GROUPS.includes(g)) groups.push({ name: g, count: counts[g], custom: true, slugs: slugsByGroup[g] || [] });
     });
-    if (counts.Ungrouped) groups.push({ name: 'Ungrouped', count: counts.Ungrouped, custom: true, slugs: slugsByGroup.Ungrouped || [] });
     return res.json(groups);
   } catch (err) {
     next(err);

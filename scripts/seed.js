@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { getDatabase } = require('../backend/src/config/db');
+const { assignGroupBySlug } = require('../backend/src/services/groups');
 const {
   extractMainBounds,
   splitTopLevel,
@@ -89,6 +90,13 @@ function buildPageDoc(slug, html) {
   };
 }
 
+const REMOVED_SLUGS = new Set([
+  'cart','checkout-2',
+  'ourcountries','ourcountries-australia','ourcountries-bangladesh','ourcountries-canada','ourcountries-china','ourcountries-new-zealand','ourcountries-switzerland','ourcountries-united-kingdom','ourcountries-united-states','country-categories-australia','country-categories-bangladesh','country-categories-canada','country-categories-china','country-categories-new-zealand','country-categories-switzerland','country-categories-united-kingdom','country-categories-united-states',
+  'courses','courses-ibusiness-english-spoken-course-for-beginners','courses-internation-english-language-testing-systems-ielts','courses-native-english-spoken-course-for-business','courses-spanish-language-course-for-jobs-seekers','courses-special-training-on-machineries-components-engineering','courses-test-of-english-as-a-foreign-language-toefl','course-category-business','course-category-english','course-category-ielts','course-category-toefl','course-category-training',
+  'appointment-request-confirmation',
+]);
+
 async function main() {
   const files = fs.readdirSync(CLONE_TEMPLATE_DIR).filter((f) => f.endsWith('.html')).sort();
   console.log(`Found ${files.length} baseline templates`);
@@ -100,9 +108,11 @@ async function main() {
 
   for (const file of files) {
     const slug = slugFromFilename(file);
+    if (REMOVED_SLUGS.has(slug)) { skipped++; continue; }
     const html = fs.readFileSync(path.join(CLONE_TEMPLATE_DIR, file), 'utf8');
     const doc = buildPageDoc(slug, html);
     if (!doc) { skipped++; continue; }
+    doc.group = assignGroupBySlug(slug) || 'Main Pages';
     const existing = await cols.pages.findOne({ _id: slug });
     const merged = { ...(existing || {}), ...doc, updatedAt: now };
     if (existing) await cols.pages.updateOne({ _id: slug }, { $set: merged });

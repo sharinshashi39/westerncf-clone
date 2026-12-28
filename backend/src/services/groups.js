@@ -3,14 +3,11 @@ const CANONICAL_GROUPS = [
   'About Us',
   'Our Services',
   'Study Abroad',
-  'Country Guides',
   'Inquiries',
-  'Courses',
   'Blog',
   'Contact',
   'Partners',
   'Legal',
-  'Shop',
 ];
 
 // Nav labels sometimes differ in casing/spelling from the canonical group. Maps alias -> canonical.
@@ -49,14 +46,15 @@ function assignGroupBySlug(slug) {
   const s = String(slug || '').toLowerCase();
   if (s === 'index' || s === 'home' || s === 'apply-now') return 'Main Pages';
   if (s === 'blog' || s.startsWith('blog-') || s.startsWith('blog-category')) return 'Blog';
-  if (s === 'courses' || s.startsWith('courses-') || s.startsWith('course-category')) return 'Courses';
-  if (s.startsWith('ourcountries') || s.startsWith('country-categories')) return 'Country Guides';
   if (s === 'ourservices' || s === 'services' || s.startsWith('service-categories')) return 'Our Services';
   if (s === 'contact' || s === 'request-for-guidance') return 'Contact';
   if (s === 'partners') return 'Partners';
   if (['privacy-policy', 'terms-and-conditions', 'refund-policy', 'return-policy'].includes(s)) return 'Legal';
-  if (s === 'cart' || s.startsWith('checkout')) return 'Shop';
   if (s.startsWith('study-in') || s === 'study-in-canada' || s === 'study-in-netherlands') return 'Study Abroad';
+  if (INQUIRIES_CHILDREN.includes(s)) return 'Inquiries';
+  if (ABOUT_CHILDREN.includes(s)) return 'About Us';
+  if (SERVICES_CHILDREN.includes(s)) return 'Our Services';
+  return null;
   if (INQUIRIES_CHILDREN.includes(s)) return 'Inquiries';
   if (ABOUT_CHILDREN.includes(s)) return 'About Us';
   if (SERVICES_CHILDREN.includes(s)) return 'Our Services';

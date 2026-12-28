@@ -19,6 +19,7 @@ const {
   slugFromFilename,
 } = require('../services/render');
 
+const { assignGroupBySlug } = require('../services/groups');
 const path = require('path');
 const fs = require('fs');
 
@@ -29,7 +30,6 @@ const COLLECTIONS = [
   'adminUsers',
   'teams',
   'teamMembers',
-  'studyCountries',
   'writers',
   'categories',
   'tags',
@@ -148,70 +148,16 @@ async function seed(cols) {
     }
   }
 
-  await seedStudyCountries(cols);
   await seedPages(cols, now);
-}
-
-async function seedStudyCountries(cols) {
-  if ((await cols.studyCountries.countDocuments({})) > 0) return;
-  const now = new Date().toISOString();
-  const STUDY_NAV_ORDER = [
-    { slug: 'australia', label: 'Study in Australia', countryName: 'Australia', href: 'study-in-australia-from-bangladesh.html' },
-    { slug: 'new-zealand', label: 'Study in New Zealand', countryName: 'New Zealand', href: 'study-in-new-zealand.html' },
-    { slug: 'uk', label: 'Study in UK', countryName: 'UK', href: 'study-in-uk.html' },
-    { slug: 'hungary', label: 'Study in Hungary', countryName: 'Hungary', href: 'study-in-hungary.html' },
-    { slug: 'greece', label: 'Study in Greece', countryName: 'Greece', href: 'study-in-greece-from-bangladesh.html' },
-    { slug: 'malta', label: 'Study in Malta', countryName: 'Malta', href: 'study-in-malta-from-bangladesh.html' },
-    { slug: 'cyprus', label: 'Study in Cyprus', countryName: 'Cyprus', href: 'study-in-cyprus-from-bangladesh.html' },
-    { slug: 'ireland', label: 'Study in Ireland', countryName: 'Ireland', href: 'study-in-ireland.html' },
-    { slug: 'malaysia', label: 'Study in Malaysia', countryName: 'Malaysia', href: 'study-in-malaysia-from-bangladesh.html' },
-    { slug: 'denmark', label: 'Study in Denmark', countryName: 'Denmark', href: 'study-in-denmark-from-bangladesh.html' },
-    { slug: 'finland', label: 'Study in Finland', countryName: 'Finland', href: 'study-in-finland-from-bangladesh.html' },
-    { slug: 'france', label: 'Study in France', countryName: 'France', href: 'study-in-france.html' },
-    { slug: 'sweden', label: 'Study in Sweden', countryName: 'Sweden', href: 'study-in-sweden-from-bangladesh.html' },
-    { slug: 'dubai', label: 'Study in Dubai', countryName: 'Dubai', href: 'study-in-dubai.html' },
-    { slug: 'china', label: 'Study in China', countryName: 'China', href: 'study-in-china.html' },
-    { slug: 'countries', label: 'See All Countries', countryName: 'All Countries', href: 'countries.html', builtin: true },
-  ];
-  for (const [i, entry] of STUDY_NAV_ORDER.entries()) {
-    const templatePath = path.join(CLONE_TEMPLATE_DIR, slugFromFilename(entry.href) + '.html');
-    const template = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : null;
-    const bounds = template ? extractMainBounds(template) : null;
-    const mainContent = bounds ? template.slice(bounds.contentStart, bounds.contentEnd) : '';
-    const blocks = mainContent ? splitTopLevel(mainContent) : [];
-    const sections = blocks.map((b, si) => ({
-      id: 'sec-' + (si + 1),
-      label: labelFromHtml(b.html, si),
-      visible: true,
-      order: si,
-      data: {
-        htmlSkeleton: buildSkeleton(b.html, extractFields(b.html)),
-        fields: extractFields(b.html),
-        values: {},
-      },
-    }));
-    await cols.studyCountries.insertOne({
-      _id: entry.slug,
-      slug: entry.slug,
-      countryName: entry.countryName,
-      label: entry.label,
-      templateSlug: slugFromFilename(entry.href) || null,
-      order: i,
-      visible: true,
-      builtin: !!entry.builtin,
-      sections,
-      publishedSections: JSON.parse(JSON.stringify(sections)),
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
 }
 
 async function seedPages(cols, now) {
   if (!fs.existsSync(CLONE_TEMPLATE_DIR)) return;
+  const REMOVED_SLUGS = new Set(['cart','checkout-2','ourcountries','ourcountries-australia','ourcountries-bangladesh','ourcountries-canada','ourcountries-china','ourcountries-new-zealand','ourcountries-switzerland','ourcountries-united-kingdom','ourcountries-united-states','country-categories-australia','country-categories-bangladesh','country-categories-canada','country-categories-china','country-categories-new-zealand','country-categories-switzerland','country-categories-united-kingdom','country-categories-united-states','courses','courses-ibusiness-english-spoken-course-for-beginners','courses-internation-english-language-testing-systems-ielts','courses-native-english-spoken-course-for-business','courses-spanish-language-course-for-jobs-seekers','courses-special-training-on-machineries-components-engineering','courses-test-of-english-as-a-foreign-language-toefl','course-category-business','course-category-english','course-category-ielts','course-category-toefl','course-category-training','appointment-request-confirmation']);
   const files = fs.readdirSync(CLONE_TEMPLATE_DIR).filter((f) => f.endsWith('.html')).sort();
   for (const file of files) {
     const slug = slugFromFilename(file);
+    if (REMOVED_SLUGS.has(slug)) continue;
     const existing = await cols.pages.findOne({ _id: slug });
     if (existing) continue;
     const html = fs.readFileSync(path.join(CLONE_TEMPLATE_DIR, file), 'utf8');
@@ -242,6 +188,7 @@ async function seedPages(cols, now) {
       slug,
       type: 'page',
       title,
+      group: assignGroupBySlug(slug) || 'Main Pages',
       status: 'published',
       seo: { title, description, shareImage: null },
       shellHead,
