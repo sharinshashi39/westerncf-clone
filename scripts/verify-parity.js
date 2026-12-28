@@ -147,12 +147,20 @@ async function checkSlug(slug) {
   return problems.length ? [{ slug, problems }] : [];
 }
 
+const REMOVED_SLUGS = new Set([
+  'cart','checkout-2',
+  'ourcountries','ourcountries-australia','ourcountries-bangladesh','ourcountries-canada','ourcountries-china','ourcountries-new-zealand','ourcountries-switzerland','ourcountries-united-kingdom','ourcountries-united-states','country-categories-australia','country-categories-bangladesh','country-categories-canada','country-categories-china','country-categories-new-zealand','country-categories-switzerland','country-categories-united-kingdom','country-categories-united-states',
+  'courses','courses-ibusiness-english-spoken-course-for-beginners','courses-internation-english-language-testing-systems-ielts','courses-native-english-spoken-course-for-business','courses-spanish-language-course-for-jobs-seekers','courses-special-training-on-machineries-components-engineering','courses-test-of-english-as-a-foreign-language-toefl','course-category-business','course-category-english','course-category-ielts','course-category-toefl','course-category-training',
+  'appointment-request-confirmation',
+]);
+
 async function main() {
   const files = fs.readdirSync(CLONE_TEMPLATE_DIR).filter((f) => f.endsWith('.html')).sort();
   const failures = [];
   let checked = 0;
   for (const file of files) {
     const slug = path.basename(file, '.html');
+    if (REMOVED_SLUGS.has(slug)) continue;
     checked++;
     const res = await checkSlug(slug);
     if (res.length) failures.push(...res);
