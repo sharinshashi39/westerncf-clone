@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { collections } = require('../config/db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requireRole, signSession, sessionCookieOptions, COOKIE_NAME } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -10,6 +10,39 @@ router.get('/', requireAuth, async (req, res, next) => {
     const cols = await collections();
     const docs = await cols.adminUsers.find({});
     return res.json(docs.map((d) => ({ id: d._id, name: d.name, email: d.email, role: d.role, createdAt: d.createdAt })));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/me', requireAuth, async (req, res, next) => {
+  try {
+    const { name, email } = req.body || {};
+    if (!name || !String(name).trim()) return res.status(400).json({ error: 'Name is required' });
+    if (!email || !String(email).trim()) return res.status(400).json({ error: 'Email is required' });
+    const nameTrimmed = String(name).trim();
+    const emailNorm = String(email).toLowerCase().trim();
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRe.test(emailNorm)) return res.status(400).json({ error: 'Invalid email address' });
+    const cols = await collections();
+    const existing = await cols.adminUsers.findOne({ email: emailNorm });
+    if (existing && String(existing._id) !== String(req.user.sub)) {
+      return res.status(409).json({ error: 'Email already in use' });
+    }
+    await cols.adminUsers.updateOne(
+      { _id: req.user.sub },
+      { $set: { name: nameTrimmed, email: emailNorm, updatedAt: new Date().toISOString() } }
+    );
+    const user = await cols.adminUsers.findOne({ _id: req.user.sub });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    const token = await signSession({
+      sub: user._id,
+      email: user.email,
+      name: user.name,
+      role: user.role || 'editor',
+    });
+    res.cookie(COOKIE_NAME, token, sessionCookieOptions());
+    return res.json({ id: user._id, name: user.name, email: user.email, role: user.role || 'editor' });
   } catch (err) {
     next(err);
   }

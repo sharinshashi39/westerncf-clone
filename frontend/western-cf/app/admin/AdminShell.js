@@ -363,9 +363,12 @@ export default function AdminShell({ children }) {
             )}
             <span style={{ fontSize: 14, fontWeight: 600, color: '#1a1d21' }}>{user?.name || 'Admin'}</span>
           </div>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: '#6b7280' }}>{user?.role || 'Admin'}</span>
-          </div>
+           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+             <span style={{ width: 30, height: 30, borderRadius: '50%', background: '#E82030', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>
+               {String(user?.name || 'A').charAt(0).toUpperCase()}
+             </span>
+             <span style={{ fontSize: 12, color: '#6b7280' }}>{user?.role || 'Admin'}</span>
+           </div>
         </header>
         <div style={{ flex: 1, padding: 24, overflow: 'auto' }}>{children}</div>
       </main>

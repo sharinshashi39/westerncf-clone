@@ -23,8 +23,14 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const updateMe = async (body) => {
+    const d = await api.updateMe(body);
+    setUser(d);
+    return d;
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateMe }}>
       {children}
     </AuthContext.Provider>
   );
