@@ -82,8 +82,8 @@ export default function AdminShell({ children }) {
 
   const groupNames = useMemo(() => {
     const names = [...CANONICAL_GROUPS];
-    for (const g of Object.keys(pagesByGroup)) if (!names.includes(g)) names.push(g);
-    return names;
+    for (const g of Object.keys(pagesByGroup)) if (!names.includes(g) && g !== 'Blog') names.push(g);
+    return names.filter((n) => n !== 'Blog');
   }, [pagesByGroup]);
 
   const groupKids = (name) => (pagesByGroup[name] || []).map((p) => ({
@@ -126,29 +126,20 @@ export default function AdminShell({ children }) {
     {
       key: 'website',
       label: 'WEBSITE PAGES',
-      items: [
-        { key: 'pages', label: 'Pages', expandable: true },
-      ],
+      items: [],
     },
     {
       key: 'manage',
       label: 'MANAGE',
       items: [
         { key: 'media', label: 'Media Library', href: '/admin/media' },
-        { key: 'services', label: 'Our Services', href: '/admin/services' },
         { key: 'blog', label: 'Blog', href: '/admin/blog' },
-        { key: 'team', label: 'Team', href: '/admin/team' },
-        { key: 'success-stories', label: 'Success Stories', href: '/admin/success-stories' },
-        { key: 'certificates', label: 'Certificates & Partners', href: '/admin/certificates' },
-        { key: 'videos', label: 'Videos', href: '/admin/videos' },
-        { key: 'leads', label: 'Form Submissions', href: '/admin/leads', badge: true },
       ],
     },
     {
       key: 'site',
       label: 'SITE SETTINGS',
       items: [
-        { key: 'menus', label: 'Menus & Footer', href: '/admin/menus' },
         { key: 'settings', label: 'Settings', href: '/admin/settings' },
         { key: 'admin-users', label: 'Admin Users', href: '/admin/admin-users' },
       ],
@@ -204,45 +195,25 @@ export default function AdminShell({ children }) {
   };
 
   const renderPagesItem = () => {
-    const shownGroups = searchMode ? groupNames.filter((n) => matches(n) || groupKids(n).some((k) => matches(k.label))) : groupNames;
+    const shownGroups = (searchMode ? groupNames.filter((n) => matches(n) || groupKids(n).some((k) => matches(k.label))) : groupNames).filter((n) => n !== 'Blog');
     const showAllPages = !q || matches('All Pages');
-    const expanded = searchMode || pagesOpen;
     const pagesActive = pathname === '/admin/pages' || pathname.startsWith('/admin/pages/group/');
     return (
       <div key="pages">
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <button
-            type="button"
-            onClick={() => setPagesOpen((v) => !v)}
+        {showAllPages && (
+          <Link
+            href="/admin/pages"
             style={{
-              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '7px 18px 7px 34px', fontSize: 13, cursor: 'pointer', border: 0,
-              background: pagesActive ? '#fdecee' : 'transparent',
-              color: pagesActive ? '#E82030' : '#1a1d21', textAlign: 'left',
+              display: 'block', padding: '6px 18px 6px 48px', fontSize: 12.5, textDecoration: 'none',
+              color: pathname === '/admin/pages' ? '#E82030' : '#374151',
+              background: pathname === '/admin/pages' ? '#fdecee' : 'transparent',
+              borderLeft: pathname === '/admin/pages' ? '3px solid #E82030' : '3px solid transparent',
             }}
           >
-            <span>Pages</span>
-            {arrow(expanded)}
-          </button>
-        </div>
-        {expanded && (
-          <div style={{ marginBottom: 4 }}>
-            {showAllPages && (
-              <Link
-                href="/admin/pages"
-                style={{
-                  display: 'block', padding: '6px 18px 6px 48px', fontSize: 12.5, textDecoration: 'none',
-                  color: pathname === '/admin/pages' ? '#E82030' : '#374151',
-                  background: pathname === '/admin/pages' ? '#fdecee' : 'transparent',
-                  borderLeft: pathname === '/admin/pages' ? '3px solid #E82030' : '3px solid transparent',
-                }}
-              >
-                All Pages
-              </Link>
-            )}
-            {shownGroups.map(renderGroupRow)}
-          </div>
+            All Pages
+          </Link>
         )}
+        {shownGroups.map(renderGroupRow)}
       </div>
     );
   };
@@ -278,10 +249,8 @@ export default function AdminShell({ children }) {
 
       <nav onClick={() => { setDrawerOpen(false); setProfileOpen(false); }} style={{ flex: 1, overflowY: 'auto', padding: '10px 0' }}>
         {sections.map((s) => {
-          const items = searchMode
-            ? s.items.filter((it) => it.expandable ? groupNames.some((g) => matches(g) || groupKids(g).some((k) => matches(k.label))) : matches(it.label))
-            : s.items;
-          if (!items.length) return null;
+const items = searchMode ? s.items.filter((it) => it.expandable ? groupNames.filter((g) => g !== 'Blog').some((g) => matches(g) || groupKids(g).some((k) => matches(k.label))) : matches(it.label)) : s.items;
+    if (!items.length && s.key !== 'website') return null;
           const expanded = searchMode || openSections.has(s.key);
           const activeSection = items.some((it) => it.expandable
             ? (pathname === '/admin/pages' || pathname.startsWith('/admin/pages/group/'))
@@ -302,7 +271,7 @@ export default function AdminShell({ children }) {
                 <span>{s.label}</span>
                 {arrow(expanded)}
               </button>
-              {expanded && items.map((it) => (it.expandable ? renderPagesItem() : renderLink(it)))}
+              {expanded && (s.key === 'website' ? renderPagesItem() : items.map((it) => (it.expandable ? renderPagesItem() : renderLink(it))))}
             </div>
           );
         })}
