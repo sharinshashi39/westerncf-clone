@@ -1,0 +1,282 @@
+[
+  {
+    "slug": "training-professional-development",
+    "title": "Training & Professional Development",
+    "headline": "Empowering People Through Knowledge and Skills.",
+    "banner": "/assets/img/services/training-professional-development-banner.jpg",
+    "bannerAlt": "Training & Professional Development",
+    "sideImage": "/assets/img/services/training-professional-development-side.jpg",
+    "sideAlt": "Training & Professional Development",
+    "introduction": [
+      "At Western Consulting Firm, we believe that skilled and knowledgeable people are the foundation of organisational growth and sustainable development.",
+      "We design and deliver practical, result-oriented training programmes that equip individuals, professionals and institutions with the knowledge, skills and competencies required to perform effectively in an evolving professional environment.",
+      "Our training programmes are tailored to the needs of organisations, government institutions, NGOs, educational establishments and private-sector businesses."
+    ],
+    "servicesHeading": "Our Training Areas",
+    "services": [
+      {
+        "name": "Professional & Workplace Skills",
+        "text": "Communication, business writing, presentation, teamwork, leadership and workplace etiquette."
+      },
+      {
+        "name": "Management & Leadership",
+        "text": "Supervisory development, people management, team leadership, conflict resolution and decision-making."
+      },
+      {
+        "name": "Digital & Technology Skills",
+        "text": "Digital literacy, productivity tools, data literacy and AI awareness, with specialist technical delivery partners where required."
+      },
+      {
+        "name": "Compliance & Workplace Safety",
+        "text": "Occupational safety, workplace policies, ethical practices and organisational compliance."
+      },
+      {
+        "name": "Entrepreneurship & Employability",
+        "text": "Business development, employability skills, career readiness and entrepreneurship."
+      },
+      {
+        "name": "Sector-Specific Training",
+        "text": "Customised learning programmes for government, development organisations, educational institutions and businesses."
+      }
+    ],
+    "approachHeading": "Our Approach",
+    "approachText": [],
+    "steps": [
+      "Training needs assessment",
+      "Curriculum and content development",
+      "Expert trainer mobilisation",
+      "Training delivery and practical exercises",
+      "Learning assessment and feedback",
+      "Post-training evaluation and recommendations"
+    ],
+    "whoWeServe": "Government agencies, development partners, NGOs, corporate organisations, educational institutions and professional associations.",
+    "callToAction": "Let's Design a Training Programme for Your Organisation."
+  },
+  {
+    "slug": "institutional-capacity-development",
+    "title": "Institutional Capacity Development",
+    "headline": "Strengthening Institutions. Improving Performance. Enabling Sustainable Growth.",
+    "banner": "/assets/img/services/institutional-capacity-development-banner.jpg",
+    "bannerAlt": "Institutional Capacity Development",
+    "sideImage": "/assets/img/services/institutional-capacity-development-side.jpg",
+    "sideAlt": "Institutional Capacity Development",
+    "introduction": [
+      "Strong institutions are essential for delivering effective services, implementing development programmes and achieving sustainable organisational outcomes.",
+      "Western Consulting Firm works with public institutions, development organisations, NGOs and private-sector entities to identify organisational challenges, strengthen institutional systems and improve operational effectiveness.",
+      "Our capacity-development interventions go beyond individual training. We focus on strengthening organisational structures, processes, human resources and institutional capabilities to create sustainable improvements."
+    ],
+    "servicesHeading": "Our Key Services",
+    "services": [
+      {
+        "name": "Institutional Assessment",
+        "text": "Organisational diagnostics, capacity gap assessments and performance reviews."
+      },
+      {
+        "name": "Human Resource Development",
+        "text": "Competency mapping, workforce development strategies, performance management and HR policy support."
+      },
+      {
+        "name": "Organisational Development",
+        "text": "Organisational restructuring, process improvement, role clarification and operational efficiency."
+      },
+      {
+        "name": "Strategic Planning",
+        "text": "Institutional strategy, action plans, implementation roadmaps and performance indicators."
+      },
+      {
+        "name": "Governance & Management",
+        "text": "Policy development, administrative procedures, accountability and management systems."
+      },
+      {
+        "name": "Monitoring & Evaluation",
+        "text": "Programme performance indicators, evaluation frameworks, reporting systems and impact assessment."
+      },
+      {
+        "name": "Knowledge Management",
+        "text": "Documentation, knowledge-sharing frameworks, learning systems and institutional knowledge retention."
+      }
+    ],
+    "approachHeading": "Our Methodology",
+    "approachText": [
+      "We adopt a structured approach:"
+    ],
+    "steps": [
+      "Assess existing institutional capabilities",
+      "Identify organisational and operational gaps",
+      "Develop customised improvement strategies",
+      "Support implementation and knowledge transfer",
+      "Monitor progress and evaluate results"
+    ],
+    "whoWeServe": "Ministries, government agencies, local government institutions, NGOs, international development organisations, educational institutions and private enterprises.",
+    "callToAction": "Strengthen Your Organisation's Institutional Capabilities."
+  },
+  {
+    "slug": "health-awareness-community-wellbeing",
+    "title": "Health Awareness & Community Wellbeing",
+    "headline": "Creating Healthier Communities Through Awareness and Education.",
+    "banner": "/assets/img/services/health-awareness-community-wellbeing-banner.jpg",
+    "bannerAlt": "Health Awareness & Community Wellbeing",
+    "sideImage": "/assets/img/services/health-awareness-community-wellbeing-side.jpg",
+    "sideAlt": "Health Awareness & Community Wellbeing",
+    "introduction": [
+      "Access to reliable health information and awareness is an important foundation for healthier individuals and stronger communities.",
+      "Western Consulting Firm aims to design and implement community-focused health awareness and educational initiatives that encourage informed decisions, preventive practices and healthier lifestyles.",
+      "Working with healthcare professionals, medical institutions, development organisations and relevant stakeholders, we facilitate awareness programmes that address important public health concerns and community wellbeing."
+    ],
+    "servicesHeading": "Our Focus Areas",
+    "services": [
+      {
+        "name": "Preventive Health Awareness",
+        "text": "General health education, preventive practices and early recognition of health concerns."
+      },
+      {
+        "name": "Maternal & Child Health",
+        "text": "Maternal wellbeing, child health awareness, nutrition and family health education."
+      },
+      {
+        "name": "Nutrition & Healthy Living",
+        "text": "Balanced nutrition, food safety, physical activity and healthy lifestyle awareness."
+      },
+      {
+        "name": "Mental Health Awareness",
+        "text": "Mental wellbeing, stress management, stigma reduction and awareness of available support."
+      },
+      {
+        "name": "Women's Health",
+        "text": "Menstrual health, reproductive health awareness, breast and cervical health education."
+      },
+      {
+        "name": "Adolescent Health Education",
+        "text": "Age-appropriate health literacy and healthy lifestyle awareness."
+      },
+      {
+        "name": "Community Health Campaigns",
+        "text": "Community workshops, public awareness campaigns, educational materials and outreach activities."
+      }
+    ],
+    "approachHeading": "Our Programme Delivery",
+    "approachText": [],
+    "steps": [
+      "Community health awareness campaigns",
+      "Workshops and educational sessions",
+      "Awareness materials in Bangla and English",
+      "Community mobilisation and stakeholder engagement",
+      "Collaboration with qualified healthcare professionals",
+      "Feedback collection and programme impact assessment"
+    ],
+    "whoWeServe": "NGOs, development partners, community organisations, educational institutions, local government bodies, corporate CSR programmes and healthcare institutions.",
+    "callToAction": "Partner With Us to Build Healthier Communities."
+  },
+  {
+    "slug": "women-empowerment-gender-development",
+    "title": "Women Empowerment & Gender Development",
+    "headline": "Creating Opportunities. Building Confidence. Empowering Women.",
+    "banner": "/assets/img/services/women-empowerment-gender-development-banner.jpg",
+    "bannerAlt": "Women Empowerment & Gender Development",
+    "sideImage": "/assets/img/services/women-empowerment-gender-development-side.jpg",
+    "sideAlt": "Women Empowerment & Gender Development",
+    "introduction": [
+      "Women's empowerment is fundamental to inclusive economic growth, social progress and sustainable development.",
+      "Western Consulting Firm works to support women and girls through targeted training, capacity development, entrepreneurship support and gender-responsive consultancy.",
+      "We aim to create opportunities for women to strengthen their knowledge, develop practical skills, improve economic participation and take active leadership roles in their communities and organisations."
+    ],
+    "servicesHeading": "Our Key Programmes & Services",
+    "services": [
+      {
+        "name": "Economic Empowerment",
+        "text": "Entrepreneurship development, business planning, financial literacy and livelihood skills."
+      },
+      {
+        "name": "Professional Development",
+        "text": "Leadership, communication, negotiation, workplace readiness and career development."
+      },
+      {
+        "name": "Digital Empowerment",
+        "text": "Digital literacy, online business skills, digital safety and technology adoption."
+      },
+      {
+        "name": "Entrepreneurship & SME Support",
+        "text": "Business mentoring, market access awareness, branding and business development."
+      },
+      {
+        "name": "Gender Sensitisation",
+        "text": "Gender equality awareness, inclusive workplace practices and gender-responsive organisational development."
+      },
+      {
+        "name": "Women's Leadership",
+        "text": "Leadership development, community participation, decision-making and mentoring."
+      },
+      {
+        "name": "Safety & Wellbeing Awareness",
+        "text": "Workplace safety, prevention of harassment, safeguarding awareness and access to support services."
+      }
+    ],
+    "approachHeading": "Consultancy Services",
+    "approachText": [
+      "Beyond training, WCF can provide institutional support through:"
+    ],
+    "steps": [
+      "Gender needs assessments",
+      "Gender-responsive policy and strategy development",
+      "Gender action plans",
+      "Women's participation and inclusion assessments",
+      "Gender-sensitive programme design",
+      "Monitoring, evaluation and impact assessment"
+    ],
+    "whoWeServe": "Women entrepreneurs, young women, women professionals, rural and urban communities, women's organisations, NGOs, government institutions and development partners.",
+    "callToAction": "Let's Work Together to Create Opportunities for Women."
+  },
+  {
+    "slug": "research-consultancy-project-management",
+    "title": "Research, Consultancy & Project Management",
+    "headline": "Evidence-Based Insights. Strategic Solutions. Effective Implementation.",
+    "banner": "/assets/img/services/research-consultancy-project-management-banner.jpg",
+    "bannerAlt": "Research, Consultancy & Project Management",
+    "sideImage": "/assets/img/services/research-consultancy-project-management-side.jpg",
+    "sideAlt": "Research, Consultancy & Project Management",
+    "introduction": [
+      "Effective development initiatives and organisational decisions require reliable information, practical strategies and disciplined implementation.",
+      "Western Consulting Firm provides research, consultancy and project management support to organisations seeking to understand challenges, identify opportunities and deliver measurable outcomes.",
+      "We combine research methodologies, sector expertise and implementation support to help clients translate their objectives into actionable programmes and sustainable results."
+    ],
+    "servicesHeading": "Our Key Services",
+    "services": [
+      {
+        "name": "Research & Assessments",
+        "text": "Baseline studies, needs assessments, feasibility studies, sector research and stakeholder mapping."
+      },
+      {
+        "name": "Surveys & Data Collection",
+        "text": "Questionnaire development, field surveys, interviews, focus group discussions and data collection coordination."
+      },
+      {
+        "name": "Policy & Strategy Consultancy",
+        "text": "Policy analysis, strategic planning, programme design and implementation recommendations."
+      },
+      {
+        "name": "Project Management",
+        "text": "Project planning, coordination, implementation oversight, stakeholder management and reporting."
+      },
+      {
+        "name": "Monitoring & Evaluation",
+        "text": "Results frameworks, performance indicators, programme monitoring and impact evaluations."
+      },
+      {
+        "name": "Proposal & Programme Development",
+        "text": "Concept notes, project proposals, logical frameworks, budgets and implementation plans."
+      },
+      {
+        "name": "Development Partnership Support",
+        "text": "Coordination with government institutions, NGOs, development partners and private-sector stakeholders."
+      }
+    ],
+    "approachHeading": "Our Approach",
+    "approachText": [
+      "We focus on practical, evidence-based consultancy that connects research findings with implementation priorities.",
+      "From initial assessment and programme design to implementation monitoring and final evaluation, we support clients throughout the project lifecycle."
+    ],
+    "steps": [],
+    "whoWeServe": "Government ministries and agencies, international development partners, NGOs, donor-funded programmes, private organisations, research institutions and educational establishments.",
+    "callToAction": "Discuss Your Research or Development Project With Us."
+  }
+]

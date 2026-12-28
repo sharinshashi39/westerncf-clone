@@ -1,19 +1,13 @@
-import { renderLegacySections } from "../../../lib/renderLegacy";
+import ServicePage from "../../../components/services/ServicePage";
+import content from "../../../components/services/services-content.json";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
+const SLUG = "training-professional-development";
 
-async function getPage(slug) {
-  const res = await fetch(`${BACKEND_URL}/api/site/page/${encodeURIComponent(slug)}`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Failed to load page "${slug}": ${res.status}`);
-  return res.json();
-}
+export const metadata = {
+  title: "Training & Professional Development | Western Consulting Firm",
+};
 
-export async function generateMetadata() {
-  const doc = await getPage("training-professional-development");
-  return { title: (doc.seo && doc.seo.title) || doc.title, description: (doc.seo && doc.seo.description) || "" };
-}
-
-export default async function TrainingPage() {
-  const doc = await getPage("training-professional-development");
-  return <main dangerouslySetInnerHTML={{ __html: renderLegacySections(doc.sections || []) }} />;
+export default function TrainingPage() {
+  const data = content.find((c) => c.slug === SLUG);
+  return <ServicePage data={data} />;
 }

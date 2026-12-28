@@ -10,6 +10,15 @@ const nextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      { source: '/training-professional-development.html', destination: '/training-professional-development', permanent: false },
+      { source: '/institutional-capacity-development.html', destination: '/institutional-capacity-development', permanent: false },
+      { source: '/health-awareness-community-wellbeing.html', destination: '/health-awareness-community-wellbeing', permanent: false },
+      { source: '/women-empowerment-gender-development.html', destination: '/women-empowerment-gender-development', permanent: false },
+      { source: '/research-consultancy-project-management.html', destination: '/research-consultancy-project-management', permanent: false },
+    ];
+  },
   async rewrites() {
     return [
       { source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` },
