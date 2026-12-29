@@ -184,10 +184,10 @@ export default function PagesManager({ group = null, title = 'All Pages' }) {
             <thead>
               <tr>
                 <th>TITLE</th>
-                {!group && <th>GROUP</th>}
+                {!group && <th className="col-hide-sm">GROUP</th>}
                 <th>STATUS</th>
-                <th>SECTIONS</th>
-                <th>UPDATED</th>
+                <th className="col-hide-sm">SECTIONS</th>
+                <th className="col-hide-md">UPDATED</th>
                 <th style={{ textAlign: 'right' }}>ACTIONS</th>
               </tr>
             </thead>
@@ -199,14 +199,14 @@ export default function PagesManager({ group = null, title = 'All Pages' }) {
                     <div className="adm-faint" style={{ fontSize: 11.5 }}>{p.slug}</div>
                   </td>
                   {!group && (
-                    <td>{p.group || '—'}</td>
+                    <td className="col-hide-sm">{p.group || '—'}</td>
                   )}
                   <td>
                     {statusBadge(p)}
                     {p.hasUnsaved && <span className="adm-pill draft" style={{ marginLeft: 6 }}>Draft changes</span>}
                   </td>
-                  <td>{p.sectionCount}</td>
-                  <td>{p.updatedAt ? new Date(p.updatedAt).toLocaleString() : '—'}</td>
+                  <td className="col-hide-sm">{p.sectionCount}</td>
+                  <td className="col-hide-md">{p.updatedAt ? new Date(p.updatedAt).toLocaleString() : '—'}</td>
                   <td>
                     <Link href={`/admin/pages/${p.slug}`} style={{ marginRight: 8, fontSize: 12, color: 'var(--adm-brand)', textDecoration: 'none', fontWeight: 700 }}>Edit →</Link>
                     <a href={`/${p.slug}`} target="_blank" rel="noopener" style={{ marginRight: 8, fontSize: 12, color: 'var(--adm-muted)', textDecoration: 'none', fontWeight: 600 }}>View</a>

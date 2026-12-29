@@ -173,3 +173,14 @@
   line-height: 1.4;
 }
 .adm-main table td a:hover { border-color: var(--adm-brand) !important; color: var(--adm-brand) !important; }
+
+/* responsiveness: no horizontal page scroll / overflow */
+.adm-main { min-width: 0; overflow-x: clip; }
+.adm-main img, .adm-main table { max-width: 100%; }
+.adm-table td, .adm-table th { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .col-hide-md { display: none; } }
+@media (max-width: 700px) {
+  .col-hide-sm { display: none; }
+  .adm-table td, .adm-table th { padding: 10px 8px; }
+  .adm-main table td a, .adm-main button { margin-bottom: 4px; }
+}
