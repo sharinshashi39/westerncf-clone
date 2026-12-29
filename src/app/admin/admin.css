@@ -120,3 +120,40 @@
   border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 11.5px; cursor: pointer; font-family: inherit;
 }
 .adm-chip.on { background: var(--adm-brand); border-color: var(--adm-brand); color: #fff; }
+
+/* All admin content buttons copy the Blog section Edit / View live / Delete style */
+.adm-main button,
+.adm-main a.adm-btn,
+.adm-main .adm-btn {
+  background: var(--adm-surface) !important;
+  border: 1px solid var(--adm-input-border) !important;
+  border-radius: 5px !important;
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--adm-text) !important;
+  cursor: pointer;
+  text-decoration: none !important;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.4;
+}
+.adm-main button:hover,
+.adm-main a.adm-btn:hover,
+.adm-main .adm-btn:hover { border-color: var(--adm-brand) !important; color: var(--adm-brand) !important; filter: none; }
+.adm-main button:disabled { opacity: 0.55; cursor: default; }
+/* Delete / danger / primary-red actions keep the red outline variant */
+.adm-main button[style*="E82030"],
+.adm-main button[style*="e82030"],
+.adm-main a[style*="E82030"],
+.adm-main .adm-btn.danger {
+  color: #e82030 !important;
+  border-color: #e82030 !important;
+}
+.adm-main button[style*="E82030"]:hover,
+.adm-main .adm-btn.danger:hover { background: var(--adm-brand-soft) !important; }
+/* filter tabs keep their pill shape but same surface/border language */
+.adm-main .adm-tab { border-radius: 999px !important; padding: 5px 12px !important; }
+.adm-main .adm-tab.on { background: var(--adm-brand) !important; border-color: var(--adm-brand) !important; color: #fff !important; }
