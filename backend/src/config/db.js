@@ -34,6 +34,8 @@ const COLLECTIONS = [
   'categories',
   'tags',
   'blogPosts',
+  'submissions',
+  'auditLog',
 ];
 
 const CLONE_TEMPLATE_DIR = process.env.BASELINE_TEMPLATE_DIR || path.join(__dirname, '..', '..', 'templates');
@@ -85,6 +87,15 @@ async function getDatabase() {
     cols[name] = db ? mongoCollection(name, db) : fileCollection(name);
   }
 
+  if (db) {
+    // Indexes for high-volume lead lists (search/filter/pipeline).
+    await db.collection('submissions').createIndex({ createdAt: -1 }).catch(() => {});
+    await db.collection('submissions').createIndex({ status: 1, createdAt: -1 }).catch(() => {});
+    await db.collection('submissions').createIndex({ formType: 1, createdAt: -1 }).catch(() => {});
+    await db.collection('submissions').createIndex({ email: 1 }).catch(() => {});
+    await db.collection('submissions').createIndex({ phone: 1 }).catch(() => {});
+    await db.collection('auditLog').createIndex({ at: -1 }).catch(() => {});
+  }
   await seed(cols);
   cached = { db, mode, cols };
   return cached;

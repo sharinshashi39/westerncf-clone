@@ -7,11 +7,12 @@ const router = express.Router();
 router.get('/', requireAuth, async (req, res, next) => {
   try {
     const cols = await collections();
-    const [pages, settings, adminUsers, blogPosts] = await Promise.all([
+    const [pages, settings, adminUsers, blogPosts, newSubmissions] = await Promise.all([
       cols.pages.countDocuments({}),
       cols.settings.countDocuments({}),
       cols.adminUsers.countDocuments({}),
       cols.blogPosts.countDocuments({}),
+      cols.submissions.countDocuments({ status: 'new' }),
     ]);
     const recent = (await cols.pages.find({})).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 5).map((d) => ({
       slug: d._id,
@@ -25,8 +26,7 @@ router.get('/', requireAuth, async (req, res, next) => {
       adminUserCount: adminUsers,
       blogPostCount: blogPosts,
       recentPages: recent,
-      // No submissions/leads collection exists yet; kept for API compatibility.
-      newSubmissions: 0,
+      newSubmissions,
     });
   } catch (err) {
     next(err);

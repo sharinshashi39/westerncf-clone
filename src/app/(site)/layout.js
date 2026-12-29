@@ -41,6 +41,7 @@ export default async function SiteLayout({ children }) {
       <SiteShell settings={settings} menus={menus}>{children}</SiteShell>
       <Script src="/js/main.js" strategy="afterInteractive" />
       <Script src="/js/sliders.js" strategy="afterInteractive" />
+      <Script src="/js/form-capture.js" strategy="afterInteractive" />
     </>
   );
 }
