@@ -2,10 +2,12 @@ const path = require('path');
 const fs = require('fs');
 const dotenv = require('dotenv');
 
+// One env file for the whole repo: .env.local at the project root
+// (shared with the Next.js app). A root .env, if present, overrides it.
 const rootEnvLocal = path.join(__dirname, '..', '..', '.env.local');
-const backendEnv = path.join(__dirname, '..', '..', '.env');
+const rootEnv = path.join(__dirname, '..', '..', '.env');
 if (fs.existsSync(rootEnvLocal)) dotenv.config({ path: rootEnvLocal });
-if (fs.existsSync(backendEnv)) dotenv.config({ path: backendEnv, override: true });
+if (fs.existsSync(rootEnv)) dotenv.config({ path: rootEnv, override: true });
 
 const express = require('express');
 const cors = require('cors');

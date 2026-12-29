@@ -1,25 +1,35 @@
 {
-  "name": "westerncf-proper",
+  "name": "western-consulting-firm",
   "version": "1.0.0",
   "private": true,
-  "description": "Western Consulting Firm CMS — Next.js (.js + Tailwind) frontend + Express/MongoDB Atlas backend",
+  "description": "Western Consulting Firm \u2014 Next.js (App Router + Tailwind) site/admin with an Express + MongoDB Atlas CMS API in backend/",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "install:backend": "npm --prefix backend install",
-    "install:frontend": "npm --prefix frontend/western-cf install",
-    "install:all": "npm run install:backend && npm run install:frontend",
-    "dev:backend": "npm --prefix backend run dev",
-    "dev:frontend": "npm --prefix frontend/western-cf run dev",
+    "setup": "npm install && npm --prefix backend install",
     "dev": "node scripts/run-both.js dev",
-    "build": "npm --prefix frontend/western-cf run build",
-    "lint": "npm --prefix frontend/western-cf run lint",
+    "dev:frontend": "next dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "next build",
+    "start": "node scripts/run-both.js start",
+    "start:frontend": "next start",
+    "start:backend": "npm --prefix backend run start",
+    "lint": "eslint src next.config.mjs eslint.config.mjs",
     "seed": "node scripts/seed.js",
     "verify:parity": "node scripts/verify-parity.js",
-  "verify:next-parity": "node scripts/verify-next-parity.js",
-    "start:backend": "npm --prefix backend run start",
-    "start:frontend": "npm --prefix frontend/western-cf run start",
-    "start": "node scripts/run-both.js start"
+    "verify:next-parity": "node scripts/verify-next-parity.js"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "cheerio": "^1.0.0"
+    "@tailwindcss/turbopack": "4.3.3",
+    "cheerio": "^1.0.0",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3"
   }
 }

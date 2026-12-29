@@ -1,7 +1,12 @@
 const { jwtVerify, SignJWT } = require('jose');
 
+// Never fall back to a known secret: if ADMIN_SESSION_SECRET is unset, use an
+// ephemeral per-process secret (sessions reset on restart) and warn loudly.
+if (!process.env.ADMIN_SESSION_SECRET) {
+  console.warn('[auth] ADMIN_SESSION_SECRET is not set; using an ephemeral secret. Set it in .env.local.');
+}
 const secret = new TextEncoder().encode(
-  process.env.ADMIN_SESSION_SECRET || 'westerncf-change-this-secret-to-a-long-random-string'
+  process.env.ADMIN_SESSION_SECRET || require('crypto').randomBytes(32).toString('hex')
 );
 
 const COOKIE_NAME = 'westerncf_session';

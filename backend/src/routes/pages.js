@@ -81,8 +81,9 @@ function pageListItem(d) {
 router.post('/pages', requireAuth, async (req, res, next) => {
   try {
     const { type, title, slug, countryName, group, navVisible } = req.body || {};
-    const pageSlug = slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    if (!pageSlug) return res.status(400).json({ error: 'slug required' });
+    const slugSource = String(slug || title || '').toLowerCase();
+    const pageSlug = slugSource.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!pageSlug) return res.status(400).json({ error: 'title or slug required' });
     const cols = await collections();
     const existing = await cols.pages.findOne({ _id: pageSlug });
     if (existing) return res.status(409).json({ error: 'Page with this slug already exists' });
@@ -215,13 +216,16 @@ router.put('/pages/:slug', requireAuth, async (req, res, next) => {
     delete body.status;
     delete body.publishedSections;
     delete body.publishedAt;
+    delete body._id;
+    delete body.slug;
+    delete body.createdAt;
     const existing = await cols.pages.findOne({ _id: slug });
     if (!existing) return res.status(404).json({ error: 'Page not found' });
     const merged = {
-      _id: slug,
-      slug,
       ...existing,
       ...body,
+      _id: slug,
+      slug,
       updatedAt: now,
     };
     await cols.pages.updateOne({ _id: slug }, { $set: merged });
@@ -279,7 +283,8 @@ router.post('/pages/:slug/duplicate', requireAuth, async (req, res, next) => {
     if (!doc) return res.status(404).json({ error: 'Page not found' });
     const now = new Date().toISOString();
     const { title } = req.body || {};
-    const newSlug = (title || `${slug}-copy`).toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    const newSlug = String(title || `${slug}-copy`).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!newSlug) return res.status(400).json({ error: 'title required' });
     const duplicate = {
       _id: newSlug,
       slug: newSlug,

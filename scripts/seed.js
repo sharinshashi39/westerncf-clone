@@ -11,7 +11,7 @@ const {
   slugFromFilename,
 } = require('../backend/src/services/render');
 
-const CLONE_TEMPLATE_DIR = (process.env.BASELINE_TEMPLATE_DIR || '/home/bleeding_steel/projects/westerncf-clone/backend/templates');
+const CLONE_TEMPLATE_DIR = process.env.BASELINE_TEMPLATE_DIR || path.join(__dirname, '..', 'backend', 'templates');
 
 function readTag(html, tagName, attr) {
   const re = new RegExp(`<${tagName}\\b([^>]*)>([\\s\\S]*?)<\\/${tagName}>`, 'i');

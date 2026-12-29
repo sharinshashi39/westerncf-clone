@@ -13,7 +13,7 @@ const http = require('http');
 
 const { load } = require('cheerio');
 
-const CLONE_TEMPLATE_DIR = process.env.BASELINE_TEMPLATE_DIR || '/home/bleeding_steel/projects/westerncf-clone/backend/templates';
+const CLONE_TEMPLATE_DIR = process.env.BASELINE_TEMPLATE_DIR || path.join(__dirname, '..', 'backend', 'templates');
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
 
 // slugs whose public route now lives in Next.js (clean slug, no .html)

@@ -1,0 +1,26 @@
+# Render Blueprint — WesternCF backend (Express CMS API), free tier.
+# Frontend goes on Vercel; set BACKEND_URL there to this service's URL.
+services:
+  - type: web
+    name: westerncf-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: westerncf_cms
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true
+      - key: DEFAULT_ADMIN_EMAIL
+        value: admin@westerncf.com
+      - key: DEFAULT_ADMIN_PASSWORD
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false

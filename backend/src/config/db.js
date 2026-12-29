@@ -36,7 +36,7 @@ const COLLECTIONS = [
   'blogPosts',
 ];
 
-const CLONE_TEMPLATE_DIR = path.join(__dirname, '..', '..', '..', '..', 'westerncf-clone', 'backend', 'templates');
+const CLONE_TEMPLATE_DIR = process.env.BASELINE_TEMPLATE_DIR || path.join(__dirname, '..', '..', 'templates');
 
 let cached = null;
 
@@ -109,8 +109,11 @@ async function seed(cols) {
   }
 
   const email = (process.env.DEFAULT_ADMIN_EMAIL || 'admin@westerncf.com').toLowerCase();
-  const password = process.env.DEFAULT_ADMIN_PASSWORD || 'Admin@12345';
-  if ((await cols.adminUsers.countDocuments({})) === 0) {
+  const password = process.env.DEFAULT_ADMIN_PASSWORD;
+  if (!password && (await cols.adminUsers.countDocuments({})) === 0) {
+    console.warn('[seed] DEFAULT_ADMIN_PASSWORD is not set; skipping default admin creation. Set it in .env.local.');
+  }
+  if (password && (await cols.adminUsers.countDocuments({})) === 0) {
     await cols.adminUsers.insertOne({
       _id: 'admin-1',
       name: 'Super Admin',

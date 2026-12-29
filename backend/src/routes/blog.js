@@ -33,7 +33,9 @@ function newId() {
 function listMediaFiles() {
   try {
     fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-    return fs.readdirSync(UPLOAD_DIR).map((f) => ({ id: f, name: f, url: '/uploads/' + f }));
+    return fs.readdirSync(UPLOAD_DIR, { withFileTypes: true })
+      .filter((e) => e.isFile() && !e.name.startsWith('.'))
+      .map((e) => ({ id: e.name, name: e.name, url: '/uploads/' + e.name }));
   } catch {
     return [];
   }

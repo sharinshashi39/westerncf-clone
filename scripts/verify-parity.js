@@ -4,7 +4,7 @@ const http = require('http');
 
 const { load } = require('cheerio');
 
-const CLONE_TEMPLATE_DIR = (process.env.BASELINE_TEMPLATE_DIR || 'C:\\Users\\HP\\Downloads\\westerncf-baseline-updated\\backend\\templates');
+const CLONE_TEMPLATE_DIR = process.env.BASELINE_TEMPLATE_DIR || path.join(__dirname, '..', 'backend', 'templates');
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:4000';
 
 function fetchRendered(slug) {
