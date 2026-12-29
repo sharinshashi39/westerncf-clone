@@ -7,6 +7,7 @@ const GROUPS = [
   { id: 'topbar-contact', label: 'Topbar & Contact', helper: 'Opening hours, location, address and phone numbers.', keys: ['openingHours', 'locationUrl', 'address', 'mobileAddress', 'phone', 'headerPhone', 'shortPhone', 'email'] },
   { id: 'whatsapp-call', label: 'WhatsApp & Call', helper: 'WhatsApp and click-to-call details.', keys: ['whatsapp', 'whatsappUrl', 'callWaPhone', 'callWaUrl'] },
   { id: 'social', label: 'Social Links', helper: 'Social profile URLs.', keys: ['facebook', 'youtube', 'instagram', 'tiktok', 'linkedin'] },
+  { id: 'seo', label: 'SEO Defaults', helper: 'Used when a page has no SEO of its own.', keys: ['seoTitle', 'seoDescription', 'shareImage', 'favicon'] },
 ];
 
 const LABELS = {
@@ -16,6 +17,7 @@ const LABELS = {
   whatsappUrl: 'WhatsApp URL', callWaPhone: 'Call/WhatsApp Phone', callWaUrl: 'Call/WhatsApp URL',
   email: 'Email', facebook: 'Facebook URL', youtube: 'YouTube URL', instagram: 'Instagram URL',
   tiktok: 'TikTok URL', linkedin: 'LinkedIn URL', footerAbout: 'Footer About Text', copyright: 'Copyright Text',
+  seoTitle: 'Default Meta Title', seoDescription: 'Default Meta Description', shareImage: 'Default Share Image', favicon: 'Favicon',
 };
 const HELPERS = {
   siteName: 'Shown in the browser tab and site header.', logo: 'Header logo image URL. Pick from Media Library or paste a URL.',
@@ -29,13 +31,15 @@ const HELPERS = {
   youtube: 'YouTube channel URL.', instagram: 'Instagram profile URL.', tiktok: 'TikTok profile URL.',
   linkedin: 'LinkedIn company URL.', footerAbout: 'Short about text shown in the footer.',
   copyright: 'Copyright line shown in the footer.',
+  seoTitle: 'Browser/Google title when a page sets none.', seoDescription: 'Google snippet text when a page sets none (150-160 characters).',
+  shareImage: 'Image shown when links are shared on Facebook/WhatsApp.', favicon: 'Small browser-tab icon (square PNG/ICO).',
 };
-const MEDIA_KEYS = new Set(['logo', 'footerLogo']);
+const MEDIA_KEYS = new Set(['logo', 'footerLogo', 'shareImage', 'favicon']);
 
-const card = { background: 'var(--adm-surface)', padding: 16, borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: 14 };
-const inputStyle = { width: '100%', padding: 8, marginTop: 4, border: '1px solid var(--adm-input-border)', borderRadius: 4, fontSize: 13, boxSizing: 'border-box' };
-const smallBtn = { padding: '5px 10px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 4, cursor: 'pointer', fontSize: 12, color: 'var(--adm-text)' };
-const redBtn = { padding: '8px 16px', background: '#E82030', color: '#fff', border: 0, borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: 13 };
+const card = { background: 'var(--adm-surface)', border: '1px solid var(--adm-border)', padding: 18, borderRadius: 12, marginBottom: 14 };
+const inputStyle = { width: '100%', padding: '9px 11px', marginTop: 4, border: '1px solid var(--adm-input-border)', borderRadius: 8, fontSize: 13, boxSizing: 'border-box', background: 'var(--adm-surface)', color: 'var(--adm-text)', fontFamily: 'inherit', outline: 'none' };
+const smallBtn = { padding: '6px 11px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--adm-text)', fontFamily: 'inherit' };
+const redBtn = { padding: '8px 16px', background: 'var(--adm-brand)', color: '#fff', border: 0, borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13, fontFamily: 'inherit' };
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState(null);
@@ -45,7 +49,7 @@ export default function SettingsPage() {
   const [media, setMedia] = useState([]);
   const [mediaLoading, setMediaLoading] = useState(false);
   const [pickerKey, setPickerKey] = useState(null);
-  const [activeTab, setActiveTab] = useState('settings');
+  const [activeTab, setActiveTab] = useState('general');
 
   const [menus, setMenus] = useState(null);
   const [originalMenus, setOriginalMenus] = useState(null);
@@ -105,7 +109,7 @@ export default function SettingsPage() {
         <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
           <input value={value} onChange={(e) => setField(key, e.target.value)} style={{ ...inputStyle, flex: 1 }} />
           <button type="button" onClick={() => setPickerKey(pickerKey === key ? null : key)} disabled={mediaLoading}
-            style={{ padding: '8px 12px', border: 0, borderRadius: 4, background: mediaLoading ? '#cbd5e1' : '#E82030', color: '#fff', fontSize: 12, fontWeight: 600, cursor: mediaLoading ? 'not-allowed' : 'pointer' }}>
+            style={{ padding: '8px 12px', border: 0, borderRadius: 8, background: mediaLoading ? 'var(--adm-faint)' : 'var(--adm-brand)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: mediaLoading ? 'not-allowed' : 'pointer' }}>
             {pickerKey === key ? 'Close' : 'Media Library'}
           </button>
           {pickerKey === key && (
@@ -114,9 +118,9 @@ export default function SettingsPage() {
                 <div style={{ padding: 10, fontSize: 12, color: 'var(--adm-muted)', textAlign: 'center' }}>No media uploaded yet.</div>
               ) : (
                 media.map((f) => (
-                  <div key={f.id} onClick={() => selectMedia(f.url)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid #f2f2f2' }}>
+                  <div key={f.id} onClick={() => selectMedia(f.url)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid var(--adm-border)' }}>
                     <img src={f.url} alt={f.name} style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 4, border: '1px solid #e6e8eb', background: '#f4f5f7' }} />
-                    <span style={{ fontSize: 12, color: '#1a1d21', minWidth: 0, flex: 1 }}>{f.name}</span>
+                    <span style={{ fontSize: 12, color: 'var(--adm-text)', minWidth: 0, flex: 1 }}>{f.name}</span>
                     <span style={{ fontSize: 11, color: 'var(--adm-muted)' }}>Select</span>
                   </div>
                 ))
@@ -166,31 +170,30 @@ export default function SettingsPage() {
 
   if (!settings) return <div>Loading settings…</div>;
 
-  const tabStyle = (id) => ({
-    padding: '8px 14px', border: 0, borderRadius: 6,
-    background: id === activeTab ? '#1a1d21' : '#f4f5f7',
-    color: id === activeTab ? '#fff' : '#374151',
-    fontWeight: 600, fontSize: 14, cursor: 'pointer',
-  });
+  const TABS = [...GROUPS.map((g) => ({ id: g.id, label: g.label })), { id: 'menus', label: 'Menus & Footer' }];
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <button type="button" onClick={() => setActiveTab('settings')} style={tabStyle('settings')}>Site Settings</button>
-        <button type="button" onClick={() => setActiveTab('menus')} style={tabStyle('menus')}>Menus & Footer</button>
+      <div style={{ marginBottom: 6 }}>
+        <h1 style={{ fontSize: 24, margin: 0, letterSpacing: '-0.02em' }}>Settings</h1>
+        <p className="adm-muted" style={{ margin: '4px 0 0', fontSize: 13 }}>Site-wide things only — page content lives in Pages, leads will live in Operations.</p>
+      </div>
+      <div className="adm-tabs" style={{ margin: '16px 0 18px' }}>
+        {TABS.map((tab) => (
+          <button key={tab.id} type="button" className={`adm-tab${activeTab === tab.id ? ' on' : ''}`} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>
+        ))}
       </div>
 
-      {activeTab === 'settings' ? (
+      {activeTab !== 'menus' ? (
         <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h1 style={{ fontSize: 24, color: 'var(--adm-text)', margin: 0 }}>Site Settings</h1>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: 14, gap: 10 }}>
+            {dirty && <span style={{ fontSize: 12, color: 'var(--adm-amber)', fontWeight: 700 }}>● Unsaved changes</span>}
             <button onClick={handleSave} disabled={saving} style={redBtn}>{saving ? 'Saving…' : 'Save Settings'}</button>
-            {dirty && <span style={{ fontSize: 12, color: '#E82030', fontWeight: 600, marginLeft: 10 }}>Unsaved changes</span>}
           </div>
-          {GROUPS.map((g) => (
+          {GROUPS.filter((g) => g.id === activeTab).map((g) => (
             <div key={g.id} style={card}>
-              <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid #f2f2f2' }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: '#1a1d21' }}>{g.label}</span>
+              <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--adm-border)' }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--adm-text)' }}>{g.label}</span>
                 <span style={{ fontSize: 12, color: 'var(--adm-muted)', marginLeft: 10 }}>{g.helper}</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
@@ -209,16 +212,15 @@ export default function SettingsPage() {
         </>
       ) : (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h1 style={{ fontSize: 24, color: 'var(--adm-text)', margin: 0 }}>Menus & Footer</h1>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: 14, gap: 10 }}>
+            {dirty && <span style={{ fontSize: 12, color: 'var(--adm-amber)', fontWeight: 700 }}>● Unsaved changes</span>}
             <button onClick={handleSaveMenus} disabled={menusSaving || !menus} style={redBtn}>{menusSaving ? 'Saving…' : 'Save Menus & Footer'}</button>
-            {dirty && <span style={{ fontSize: 12, color: '#E82030', fontWeight: 600, marginLeft: 10 }}>Unsaved changes</span>}
           </div>
 
           {!menus ? <div>Loading menus…</div> : (
             <>
               <div style={card}>
-                <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid #f2f2f2', fontSize: 14, fontWeight: 700, color: '#1a1d21' }}>Header Navigation</div>
+                <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--adm-border)', fontSize: 14, fontWeight: 700, color: 'var(--adm-text)' }}>Header Navigation</div>
                 {nav.map((item, i) => (
                   <div key={i} style={{ border: '1px solid var(--adm-border)', borderRadius: 6, padding: 10, marginBottom: 10 }}>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -231,7 +233,7 @@ export default function SettingsPage() {
                       <button type="button" onClick={() => setNav((n) => moveArr(n, i, 1))} style={smallBtn}>↓</button>
                       <button type="button" onClick={() => setNav((n) => n.filter((_, idx) => idx !== i))} style={{ ...smallBtn, color: '#E82030', borderColor: '#E82030' }}>Remove</button>
                     </div>
-                    <div style={{ marginTop: 8, paddingLeft: 12, borderLeft: '2px solid #f2f2f2' }}>
+                    <div style={{ marginTop: 8, paddingLeft: 12, borderLeft: '2px solid var(--adm-border)' }}>
                       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--adm-muted)', marginBottom: 6 }}>Children</div>
                       {(item.children || []).map((c, ci) => (
                         <div key={ci} style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
@@ -253,7 +255,7 @@ export default function SettingsPage() {
               </div>
 
               <div style={card}>
-                <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid #f2f2f2', fontSize: 14, fontWeight: 700, color: '#1a1d21' }}>Footer Columns</div>
+                <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--adm-border)', fontSize: 14, fontWeight: 700, color: 'var(--adm-text)' }}>Footer Columns</div>
                 {footerColumns.map((col, ci) => (
                   <div key={ci} style={{ border: '1px solid var(--adm-border)', borderRadius: 6, padding: 10, marginBottom: 10 }}>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
@@ -262,7 +264,7 @@ export default function SettingsPage() {
                       <button type="button" onClick={() => setFooterCols((c) => moveArr(c, ci, 1))} style={smallBtn}>↓</button>
                       <button type="button" onClick={() => setFooterCols((c) => c.filter((_, idx) => idx !== ci))} style={{ ...smallBtn, color: '#E82030', borderColor: '#E82030' }}>Remove</button>
                     </div>
-                    <div style={{ paddingLeft: 12, borderLeft: '2px solid #f2f2f2' }}>
+                    <div style={{ paddingLeft: 12, borderLeft: '2px solid var(--adm-border)' }}>
                       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--adm-muted)', marginBottom: 6 }}>Links</div>
                       {(col.links || []).map((lk, li) => (
                         <div key={li} style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
