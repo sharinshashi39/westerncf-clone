@@ -4,14 +4,14 @@ import { api } from '@/lib/api';
 
 const GROUPS = [
   { id: 'general', label: 'General', helper: 'Site identity, footer about text and logos.', keys: ['siteName', 'footerAbout', 'copyright', 'logo', 'footerLogo'] },
-  { id: 'topbar-contact', label: 'Topbar & Contact', helper: 'Opening hours, location, address and phone numbers.', keys: ['openingHours', 'locationUrl', 'address', 'mobileAddress', 'phone', 'headerPhone', 'shortPhone', 'email'] },
+  { id: 'topbar-contact', label: 'Topbar & Contact', helper: 'Opening hours, location, address and phone numbers.', keys: ['openingHours', 'topbarCtaText', 'topbarCtaUrl', 'floatCtaText', 'locationUrl', 'address', 'mobileAddress', 'phone', 'headerPhone', 'shortPhone', 'email'] },
   { id: 'whatsapp-call', label: 'WhatsApp & Call', helper: 'WhatsApp and click-to-call details.', keys: ['whatsapp', 'whatsappUrl', 'callWaPhone', 'callWaUrl'] },
   { id: 'social', label: 'Social Links', helper: 'Social profile URLs.', keys: ['facebook', 'youtube', 'instagram', 'tiktok', 'linkedin'] },
   { id: 'seo', label: 'SEO Defaults', helper: 'Used when a page has no SEO of its own.', keys: ['seoTitle', 'seoDescription', 'shareImage', 'favicon'] },
 ];
 
 const LABELS = {
-  siteName: 'Site Name', logo: 'Logo URL', footerLogo: 'Footer Logo URL', openingHours: 'Opening Hours',
+  siteName: 'Site Name', logo: 'Logo URL', footerLogo: 'Footer Logo URL', openingHours: 'Opening Hours', topbarCtaText: 'Topbar Button Text', topbarCtaUrl: 'Topbar Button Link', floatCtaText: 'Floating WhatsApp Button Text',
   locationUrl: 'Location URL (Google Maps)', address: 'Address', mobileAddress: 'Mobile Address',
   phone: 'Phone', headerPhone: 'Header Phone', shortPhone: 'Short Phone', whatsapp: 'WhatsApp Number',
   whatsappUrl: 'WhatsApp URL', callWaPhone: 'Call/WhatsApp Phone', callWaUrl: 'Call/WhatsApp URL',

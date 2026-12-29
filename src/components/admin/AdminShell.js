@@ -40,6 +40,7 @@ const ACTIONS = [
   { label: 'New page', hint: 'Action · create a website page', href: '/admin/pages' },
   { label: 'Write a blog post', hint: 'Action · blog editor', href: '/admin/blog' },
   { label: 'Bulk import blog posts', hint: 'Action · blog', href: '/admin/blog/bulk' },
+  { label: 'Submissions / leads', hint: 'Operations · form inbox', href: '/admin/submissions' },
   { label: 'Upload media', hint: 'Action · media library', href: '/admin/media' },
   { label: 'Site settings', hint: 'Action · settings, menus, footer', href: '/admin/settings' },
   { label: 'Admin users', hint: 'Action · roles and access', href: '/admin/admin-users' },
@@ -53,6 +54,7 @@ export default function AdminShell({ children }) {
   const isMobile = useIsMobile();
 
   const [pages, setPages] = useState([]);
+  const [unreadLeads, setUnreadLeads] = useState(0);
   const [theme, setTheme] = useState(() =>
     typeof window !== 'undefined' && window.localStorage.getItem('wcf-admin-theme') === 'dark' ? 'dark' : 'light'
   );
@@ -75,6 +77,7 @@ export default function AdminShell({ children }) {
   useEffect(() => {
     if (!user || isPublicAdminRoute) return;
     let cancelled = false;
+    api.submissionStats().then((d) => setUnreadLeads(d.unread || 0)).catch(() => {});
     api.listPages()
       .then((d) => { if (!cancelled) setPages(Array.isArray(d) ? d : (d.pages || [])); })
       .catch(() => { if (!cancelled) setPages([]); });
