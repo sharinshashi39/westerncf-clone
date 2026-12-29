@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { ImageField } from '@/components/admin/MediaPicker';
 
 const GROUPS = [
   { id: 'general', label: 'General', helper: 'Site identity, footer about text and logos.', keys: ['siteName', 'footerAbout', 'copyright', 'logo', 'footerLogo'] },
@@ -105,30 +106,7 @@ export default function SettingsPage() {
   const fieldInput = (key) => {
     const value = settings ? settings[key] || '' : '';
     if (MEDIA_KEYS.has(key)) {
-      return (
-        <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
-          <input value={value} onChange={(e) => setField(key, e.target.value)} style={{ ...inputStyle, flex: 1 }} />
-          <button type="button" onClick={() => setPickerKey(pickerKey === key ? null : key)} disabled={mediaLoading}
-            style={{ padding: '8px 12px', border: 0, borderRadius: 8, background: mediaLoading ? 'var(--adm-faint)' : 'var(--adm-brand)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: mediaLoading ? 'not-allowed' : 'pointer' }}>
-            {pickerKey === key ? 'Close' : 'Media Library'}
-          </button>
-          {pickerKey === key && (
-            <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 6, background: 'var(--adm-surface)', border: '1px solid #e6e8eb', borderRadius: 6, boxShadow: '0 6px 20px rgba(0,0,0,0.12)', zIndex: 50, maxHeight: 300, overflowY: 'auto' }}>
-              {media.length === 0 ? (
-                <div style={{ padding: 10, fontSize: 12, color: 'var(--adm-muted)', textAlign: 'center' }}>No media uploaded yet.</div>
-              ) : (
-                media.map((f) => (
-                  <div key={f.id} onClick={() => selectMedia(f.url)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid var(--adm-border)' }}>
-                    <img src={f.url} alt={f.name} style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 4, border: '1px solid #e6e8eb', background: '#f4f5f7' }} />
-                    <span style={{ fontSize: 12, color: 'var(--adm-text)', minWidth: 0, flex: 1 }}>{f.name}</span>
-                    <span style={{ fontSize: 11, color: 'var(--adm-muted)' }}>Select</span>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      );
+      return <ImageField value={value} onChange={(url) => setField(key, url)} />;
     }
     return <input value={value} onChange={(e) => setField(key, e.target.value)} style={inputStyle} />;
   };

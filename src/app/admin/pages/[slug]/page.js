@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { SECTION_TEMPLATES as TEMPLATES } from '@/lib/sectionTemplates';
+import { ImageField } from '@/components/admin/MediaPicker';
 
 const btnBase = { padding: '8px 14px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: 'var(--adm-text)', fontFamily: 'inherit' };
 const redBtn = { padding: '8px 16px', background: 'var(--adm-brand)', color: '#fff', border: 0, borderRadius: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 700, fontFamily: 'inherit' };
@@ -332,15 +333,19 @@ export default function PageEditorPage({ params }) {
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700 }}>
                     {plain || f.id}
                     {helper && <span style={{ display: 'block', fontSize: 10.5, color: 'var(--adm-muted)', fontWeight: 400, marginTop: 2 }}>{helper}</span>}
-                    <input
-                      value={val}
-                      onChange={(e) => handleFieldChange(selected, f.id, e.target.value)}
-                      placeholder={isImage ? 'assets/img/...' : ''}
-                      style={inputStyle}
-                    />
+                    {!isImage && (
+                      <input
+                        value={val}
+                        onChange={(e) => handleFieldChange(selected, f.id, e.target.value)}
+                        style={inputStyle}
+                      />
+                    )}
                   </label>
-                  <div style={{ fontSize: 10.5, color: 'var(--adm-faint)', marginTop: 3 }}>{String(val).length} characters</div>
-                  {isImage && val ? <img src={val.startsWith('http') ? val : '/' + val.replace(/^\/+/, '')} alt="" style={{ marginTop: 6, maxWidth: 120, maxHeight: 80, border: '1px solid var(--adm-border)', borderRadius: 8 }} onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
+                  {isImage ? (
+                    <ImageField value={val} onChange={(url) => handleFieldChange(selected, f.id, url)} placeholder="assets/img/... or click the picture" />
+                  ) : (
+                    <div style={{ fontSize: 10.5, color: 'var(--adm-faint)', marginTop: 3 }}>{String(val).length} characters</div>
+                  )}
                 </div>
               );
             })}

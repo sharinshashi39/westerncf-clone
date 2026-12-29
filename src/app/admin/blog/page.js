@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { ImageField } from '@/components/admin/MediaPicker';
 
 const btn = { padding: '7px 12px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 5, cursor: 'pointer', fontSize: 12, color: 'var(--adm-text)' };
 const red = { padding: '7px 14px', background: '#E82030', color: '#fff', border: 0, borderRadius: 5, cursor: 'pointer', fontSize: 12, fontWeight: 600, textDecoration: 'none', display: 'inline-block' };
@@ -224,13 +225,11 @@ export default function BlogPage() {
                   {(meta.writers || []).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, gridColumn: '1 / -1' }}>Featured Image URL (from Media Library)
-                <select value="" onChange={(e) => { if (e.target.value) F('image_url', e.target.value); }} style={{ ...input, marginTop: 5 }}>
-                  <option value="">-- pick from Media Library --</option>
-                  {(meta.media || []).map((m) => <option key={m.id} value={m.url}>{m.name}</option>)}
-                </select>
-                <input value={form.image_url || ''} onChange={(e) => F('image_url', e.target.value)} placeholder="/uploads/..." style={{ ...input, marginTop: 5 }} />
-              </label>
+              <div style={{ fontSize: 12, fontWeight: 600, gridColumn: '1 / -1' }}>Featured Image (click picture to choose or upload)
+                <div style={{ marginTop: 5 }}>
+                  <ImageField value={form.image_url || ''} onChange={(url) => F('image_url', url)} placeholder="/uploads/... or click the picture" />
+                </div>
+              </div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Image Caption
                 <input value={form.image_caption || ''} onChange={(e) => F('image_caption', e.target.value)} style={{ ...input, marginTop: 5 }} />
               </label>
