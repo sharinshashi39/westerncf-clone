@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { collections } = require('../config/db');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -44,6 +45,45 @@ const upload = multer({
 
 const router = express.Router();
 
+// Every image actually used on the website, scanned from page/settings/menu
+// content in the database (cached 60s). This is what the Media Library shows
+// alongside uploads, so admins see the real site assets, not an empty folder.
+let siteCache = { at: 0, items: [] };
+async function siteImages() {
+  if (Date.now() - siteCache.at < 60000) return siteCache.items;
+  const cols = await collections();
+  const found = new Map();
+  const IMG = /(?:https?:\/\/[^"'\s)]+|\/?[\w./%+-]+)\.(?:jpg|jpeg|png|gif|webp|avif|svg|ico)(?:\?[^"'\s)]*)?/gi;
+  const scan = (text, where) => {
+    if (!text) return;
+    for (const m of String(text).matchAll(IMG)) {
+      let url = m[0];
+      if (!/^https?:\/\//.test(url) && !url.startsWith('/')) url = '/' + url;
+      if (url.includes('..')) continue;
+      if (!found.has(url)) found.set(url, new Set());
+      found.get(url).add(where);
+    }
+  };
+  const pages = await cols.pages.find({});
+  for (const page of pages) scan(JSON.stringify(page.publishedSections || page.sections || []), page._id);
+  const settings = await cols.settings.findOne({ _id: 'main' });
+  if (settings) scan(JSON.stringify(settings), 'settings');
+  const menus = await cols.menus.findOne({ _id: 'main' });
+  if (menus) scan(JSON.stringify(menus), 'menus');
+  const items = [...found.entries()].map(([url, usedOn]) => ({
+    id: 'site:' + url,
+    name: decodeURIComponent(url.split('/').pop().split('?')[0]),
+    url,
+    size: 0,
+    source: 'site',
+    external: /^https?:\/\//.test(url),
+    usedOn: [...usedOn].slice(0, 20),
+    usedCount: usedOn.size,
+  })).sort((a, b) => b.usedCount - a.usedCount || a.name.localeCompare(b.name));
+  siteCache = { at: Date.now(), items };
+  return items;
+}
+
 router.get('/', requireAuth, async (req, res, next) => {
   try {
     const files = fs
@@ -56,11 +96,15 @@ router.get('/', requireAuth, async (req, res, next) => {
           name: entry.name,
           url: '/uploads/' + entry.name,
           size: stat.size,
+          source: 'upload',
+          usedOn: [],
+          usedCount: 0,
           uploadedAt: stat.mtimeMs,
         };
       });
     files.sort((a, b) => b.uploadedAt - a.uploadedAt);
-    return res.json(files);
+    const site = req.query.source === 'upload' ? [] : await siteImages().catch(() => []);
+    return res.json(req.query.source === 'site' ? site : [...files, ...site]);
   } catch (err) {
     next(err);
   }
@@ -76,6 +120,16 @@ router.post('/upload', requireAuth, (req, res, next) => {
       url: '/uploads/' + req.file.filename,
       size: req.file.size,
     });
+  });
+});
+
+router.post('/upload/bulk', requireAuth, (req, res, next) => {
+  upload.array('files', 50)(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.message });
+    const files = (req.files || []).map((f) => ({
+      id: f.filename, name: f.originalname, url: '/uploads/' + f.filename, size: f.size, source: 'upload',
+    }));
+    return res.json({ ok: true, count: files.length, files });
   });
 });
 

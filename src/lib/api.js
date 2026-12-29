@@ -54,6 +54,21 @@ export const api = {
     return res.json();
   },
 
+  uploadMediaBulk: async (fileList) => {
+    const form = new FormData();
+    [...fileList].forEach((f) => form.append('files', f));
+    const res = await fetch(`${BACKEND_URL}/api/media/upload/bulk`, { method: 'POST', body: form, credentials: 'include' });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
+  // Submissions / leads pipeline
+  listSubmissions: (params = {}) => request(`/api/submissions?${new URLSearchParams(params).toString()}`),
+  submissionStats: () => request('/api/submissions/stats'),
+  updateSubmission: (id, body) => request(`/api/submissions/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteSubmission: (id) => request(`/api/submissions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  bulkSubmissions: (body) => request('/api/submissions/bulk', { method: 'POST', body: JSON.stringify(body) }),
+
   // Blog 3A: writers / categories / tags
   blogMeta: () => request('/api/blog/meta'),
   listWriters: () => request('/api/blog/writers'),
