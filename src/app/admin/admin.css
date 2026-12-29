@@ -157,3 +157,19 @@
 /* filter tabs keep their pill shape but same surface/border language */
 .adm-main .adm-tab { border-radius: 999px !important; padding: 5px 12px !important; }
 .adm-main .adm-tab.on { background: var(--adm-brand) !important; border-color: var(--adm-brand) !important; color: #fff !important; }
+/* table action links (Edit / View) get the same boxed button style */
+.adm-main table td a {
+  background: var(--adm-surface) !important;
+  border: 1px solid var(--adm-input-border) !important;
+  border-radius: 5px !important;
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--adm-text) !important;
+  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+  line-height: 1.4;
+}
+.adm-main table td a:hover { border-color: var(--adm-brand) !important; color: var(--adm-brand) !important; }
