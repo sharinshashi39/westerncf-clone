@@ -126,14 +126,15 @@ export default function AdminShell({ children }) {
     {
       key: 'website',
       label: 'WEBSITE PAGES',
-      items: [],
+      items: [
+        { key: 'blog', label: 'Blog', href: '/admin/blog' },
+      ],
     },
     {
       key: 'manage',
       label: 'MANAGE',
       items: [
         { key: 'media', label: 'Media Library', href: '/admin/media' },
-        { key: 'blog', label: 'Blog', href: '/admin/blog' },
       ],
     },
     {
@@ -213,6 +214,17 @@ export default function AdminShell({ children }) {
             All Pages
           </Link>
         )}
+        <Link
+          href="/admin/blog"
+          style={{
+            display: 'block', padding: '6px 18px 6px 48px', fontSize: 12.5, textDecoration: 'none',
+            color: pathname === '/admin/blog' || pathname.startsWith('/admin/blog/') ? '#E82030' : '#374151',
+            background: pathname === '/admin/blog' || pathname.startsWith('/admin/blog/') ? '#fdecee' : 'transparent',
+            borderLeft: (pathname === '/admin/blog' || pathname.startsWith('/admin/blog/')) ? '3px solid #E82030' : '3px solid transparent',
+          }}
+        >
+          Blog
+        </Link>
         {shownGroups.map(renderGroupRow)}
       </div>
     );

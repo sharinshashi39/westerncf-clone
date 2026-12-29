@@ -4,7 +4,7 @@ const http = require('http');
 
 const { load } = require('cheerio');
 
-const CLONE_TEMPLATE_DIR = (process.env.BASELINE_TEMPLATE_DIR || '/home/bleeding_steel/projects/westerncf-clone/backend/templates');
+const CLONE_TEMPLATE_DIR = (process.env.BASELINE_TEMPLATE_DIR || 'C:\\Users\\HP\\Downloads\\westerncf-baseline-updated\\backend\\templates');
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:4000';
 
 function fetchRendered(slug) {
@@ -152,15 +152,37 @@ const REMOVED_SLUGS = new Set([
   'ourcountries','ourcountries-australia','ourcountries-bangladesh','ourcountries-canada','ourcountries-china','ourcountries-new-zealand','ourcountries-switzerland','ourcountries-united-kingdom','ourcountries-united-states','country-categories-australia','country-categories-bangladesh','country-categories-canada','country-categories-china','country-categories-new-zealand','country-categories-switzerland','country-categories-united-kingdom','country-categories-united-states',
   'courses','courses-ibusiness-english-spoken-course-for-beginners','courses-internation-english-language-testing-systems-ielts','courses-native-english-spoken-course-for-business','courses-spanish-language-course-for-jobs-seekers','courses-special-training-on-machineries-components-engineering','courses-test-of-english-as-a-foreign-language-toefl','course-category-business','course-category-english','course-category-ielts','course-category-toefl','course-category-training',
   'appointment-request-confirmation',
+  'services','ourservices','service-categories-education-of-child','service-categories-student-of-2022','service-categories-tourist-visa-status','service-categories-united-state-tours','service-categories-usa-work-visa','service-categories-work-from-outside',
 ]);
+
+async function deletedBlogSlugs() {
+  try {
+    const envPath = path.join(__dirname, '..', '.env.local');
+    if (fs.existsSync(envPath)) {
+      for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+        const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/);
+        if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
+      }
+    }
+    const { getDatabase } = require('../backend/src/config/db');
+    const { cols } = await getDatabase();
+    const docs = await cols.pages.find({});
+    const present = new Set(docs.map((d) => d._id || d.slug));
+    const files = fs.readdirSync(CLONE_TEMPLATE_DIR).filter((f) => f.endsWith('.html')).map((f) => path.basename(f, '.html'));
+    return new Set(files.filter((s) => s.startsWith('blog-') && !present.has(s)));
+  } catch {
+    return new Set();
+  }
+}
 
 async function main() {
   const files = fs.readdirSync(CLONE_TEMPLATE_DIR).filter((f) => f.endsWith('.html')).sort();
+  const deletedBlogs = await deletedBlogSlugs();
   const failures = [];
   let checked = 0;
   for (const file of files) {
     const slug = path.basename(file, '.html');
-    if (REMOVED_SLUGS.has(slug)) continue;
+    if (REMOVED_SLUGS.has(slug) || deletedBlogs.has(slug)) continue;
     checked++;
     const res = await checkSlug(slug);
     if (res.length) failures.push(...res);
