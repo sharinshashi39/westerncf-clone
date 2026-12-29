@@ -78,6 +78,7 @@ export default function AdminShell({ children }) {
     if (!user || isPublicAdminRoute) return;
     let cancelled = false;
     api.submissionStats().then((d) => setUnreadLeads(d.unread || 0)).catch(() => {});
+    api.submissionStats().then((d) => setUnreadLeads(d.unread || 0)).catch(() => {});
     api.listPages()
       .then((d) => { if (!cancelled) setPages(Array.isArray(d) ? d : (d.pages || [])); })
       .catch(() => { if (!cancelled) setPages([]); });
@@ -202,6 +203,7 @@ export default function AdminShell({ children }) {
             </Link>
           );
         })}
+        {navItem('/admin/submissions', '✉  Submissions', unreadLeads || undefined)}
         {navItem('/admin/blog', '✎  Blog', blogCount)}
         {navItem('/admin/media', '▦  Media')}
 
