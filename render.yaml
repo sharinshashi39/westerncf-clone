@@ -1,13 +1,13 @@
-# Render Blueprint — WesternCF backend (Express CMS API), free tier.
-# Frontend goes on Vercel; set BACKEND_URL there to this service's URL.
+# Render Blueprint — WesternCF free deployment (both services live 2026-12-30).
+# Frontend: https://westerncf.onrender.com  Backend: https://westerncf-backend.onrender.com
 services:
   - type: web
     name: westerncf-backend
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
+    region: singapore
+    buildCommand: npm --prefix backend install
+    startCommand: node backend/src/server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
@@ -23,4 +23,17 @@ services:
       - key: DEFAULT_ADMIN_PASSWORD
         sync: false
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: https://westerncf.onrender.com
+
+  - type: web
+    name: westerncf
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install && npm run build
+    startCommand: npx next start -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BACKEND_URL
+        value: https://westerncf-backend.onrender.com
