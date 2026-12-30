@@ -217,6 +217,9 @@ export default function PageEditorPage({ params }) {
 
   const sections = page.sections || [];
   const selectedSection = selected !== null ? sections[selected] : null;
+  const isTeamSection = slug === 'team' && Boolean(selectedSection) &&
+    (String(selectedSection.label || '').includes('Meet Our Dedicated Team') ||
+     String(selectedSection.data?.htmlSkeleton || '').includes('team-grid'));
   const fields = selectedSection?.type && TEMPLATES[selectedSection.type]
     ? TEMPLATES[selectedSection.type].fields.map((f) => ({ ...f, id: f.key }))
     : (selectedSection?.data?.fields || []);
@@ -241,16 +244,6 @@ export default function PageEditorPage({ params }) {
           <button onClick={handlePublish} disabled={saving} style={redBtn}>Publish</button>
         </div>
       </div>
-
-      {slug === 'team' && (
-        <div className="adm-card" style={{ padding: 20, marginBottom: 22, maxWidth: 1180 }}>
-          <TeamManager embedded />
-          <p className="adm-muted" style={{ fontSize: 12.5, margin: '16px 0 0', borderTop: '1px solid var(--adm-border)', paddingTop: 12 }}>
-            Changes above save instantly to the database and show on the public Team page — no Publish needed for people.
-            The page sections below (heading, logos) still use Save draft / Publish.
-          </p>
-        </div>
-      )}
 
       {/* CARD GRID */}
       <div>
@@ -322,14 +315,23 @@ export default function PageEditorPage({ params }) {
 
       {/* RIGHT DRAWER (370px) */}
       {drawerOpen && selectedSection && (
-        <div style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 380, maxWidth: '94vw', background: 'var(--adm-surface)', color: 'var(--adm-text)', borderLeft: '1px solid var(--adm-border)', boxShadow: '-12px 0 36px rgba(10,12,20,0.25)', zIndex: 40, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: isTeamSection ? 600 : 380, maxWidth: '94vw', background: 'var(--adm-surface)', color: 'var(--adm-text)', borderLeft: '1px solid var(--adm-border)', boxShadow: '-12px 0 36px rgba(10,12,20,0.25)', zIndex: 40, display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 18px', borderBottom: '1px solid var(--adm-border)' }}>
             <strong style={{ fontSize: 16 }}>{selectedSection.label || selectedSection.type || 'Section'}</strong>
             <button onClick={closeDrawer} style={{ border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--adm-muted)' }}>×</button>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px' }}>
-            {fields.length === 0 && <p style={{ fontSize: 12, color: 'var(--adm-muted)' }}>No editable fields in this section yet.</p>}
-            {fields.map((f) => {
+            {isTeamSection && (
+              <div>
+                <TeamManager embedded />
+                <p className="adm-muted" style={{ fontSize: 12.5, margin: '16px 0 0', borderTop: '1px solid var(--adm-border)', paddingTop: 12 }}>
+                  People/picture changes save to the database immediately, but the public website
+                  updates only when you click <strong>Publish</strong> on this page.
+                </p>
+              </div>
+            )}
+            {!isTeamSection && fields.length === 0 && <p style={{ fontSize: 12, color: 'var(--adm-muted)' }}>No editable fields in this section yet.</p>}
+            {!isTeamSection && fields.map((f) => {
               const isTypedSec = selectedSection?.type && TEMPLATES[selectedSection.type];
               const val = isTypedSec
                 ? (selectedSection?.data?.[f.id] ?? '')
@@ -360,7 +362,8 @@ export default function PageEditorPage({ params }) {
                 </div>
               );
             })}
-            <ArrayFields sec={selectedSection} selected={selected} handleArrayChange={handleArrayChange} />
+            {!isTeamSection && <ArrayFields sec={selectedSection} selected={selected} handleArrayChange={handleArrayChange} />}
+            {!isTeamSection && (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--adm-border)' }}>
               <label style={{ display: 'block', fontSize: 11, color: 'var(--adm-muted)', fontWeight: 600, marginBottom: 4 }}>Custom HTML (advanced)</label>
               <textarea
@@ -374,6 +377,7 @@ export default function PageEditorPage({ params }) {
                 style={{ ...inputStyle, fontSize: 11, fontFamily: 'monospace' }}
               />
             </div>
+            )}
             <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
               <button onClick={() => handleToggleVisible(selected)} style={btnBase}>{selectedSection.visible === false ? 'Show' : 'Hide'}</button>
               <button onClick={() => handleDuplicateSection(selected)} style={btnBase}>Duplicate</button>

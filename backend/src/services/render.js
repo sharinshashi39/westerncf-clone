@@ -324,11 +324,22 @@ async function applyBlogTagFilter(html, cols, tag) {
 // Teams flagged showOnWebsite are shown (in order); if none is flagged,
 // all visible employees show in one grid (original look). Same card
 // markup/CSS as the original frontend — only the people change.
-async function applyTeamSection(html, cols) {
+async function applyTeamSection(html, cols, mode = 'published') {
   if (!html.includes('team-grid')) return html;
   let teams = [], employees = [];
   try {
-    [teams, employees] = await Promise.all([cols.teams.find({}), cols.teamMembers.find({})]);
+    if (mode !== 'preview') {
+      // Public site shows the last PUBLISHED team snapshot; admin edits
+      // go live only when the Team page is published.
+      const snap = await cols.settings.findOne({ _id: 'teamPublished' });
+      if (snap && Array.isArray(snap.employees) && snap.employees.length) {
+        teams = snap.teams || [];
+        employees = snap.employees;
+      }
+    }
+    if (!employees.length) {
+      [teams, employees] = await Promise.all([cols.teams.find({}), cols.teamMembers.find({})]);
+    }
   } catch { return html; }
   if (!employees.length) return html;
   const visible = employees.filter((e) => e.visible !== false);
@@ -390,7 +401,7 @@ async function renderPage(slug, cols, mode = 'published', query = {}) {
 
   let html = finalHead + renderedSections + '\n' + String(pageDoc.shellTail || '');
   html = applySettings(html, settingsDoc);
-  html = await applyTeamSection(html, cols);
+  html = await applyTeamSection(html, cols, mode);
   if (slug === 'blog') {
     html = applyBlogTagLinks(html);
     if (query && query.tag) html = await applyBlogTagFilter(html, cols, String(query.tag).trim());

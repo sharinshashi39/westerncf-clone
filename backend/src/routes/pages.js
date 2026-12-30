@@ -255,6 +255,14 @@ router.post('/pages/:slug/publish', requireAuth, async (req, res, next) => {
       { $set: { status: 'published', publishedSections: doc.sections, publishedAt: now, updatedAt: now } }
     );
     await syncPageNav(cols, { ...doc, status: 'published', navVisible: doc.navVisible !== false }, { published: true, visible: doc.navVisible !== false });
+    if (slug === 'team') {
+      // Snapshot employees/teams: public Team page changes only on Publish.
+      const [teams, employees] = await Promise.all([cols.teams.find({}), cols.teamMembers.find({})]);
+      const snap = { _id: 'teamPublished', teams, employees, publishedAt: now };
+      const existingSnap = await cols.settings.findOne({ _id: 'teamPublished' });
+      if (existingSnap) await cols.settings.updateOne({ _id: 'teamPublished' }, { $set: snap });
+      else await cols.settings.insertOne(snap);
+    }
     return res.json({ ok: true, publishedAt: now });
   } catch (err) {
     next(err);
