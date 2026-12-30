@@ -63,7 +63,9 @@ router.get('/settings', async (req, res, next) => {
     const cols = await collections();
     const { DEFAULT_SETTINGS } = require('../config/defaults');
     const doc = await cols.settings.findOne({ _id: 'main' });
-    return res.json({ ...DEFAULT_SETTINGS, ...(doc || {}) });
+    const out = { ...DEFAULT_SETTINGS, ...(doc || {}) };
+    delete out.instagram; delete out.tiktok;
+    return res.json(out);
   } catch (err) {
     next(err);
   }

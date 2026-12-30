@@ -16,8 +16,6 @@ const DEFAULT_SETTINGS = {
   email: 'info@westerncf.com',
   facebook: 'https://www.facebook.com/WesternConsultingFirm',
   youtube: 'https://www.youtube.com/@westernconsultingfirm',
-  instagram: 'https://www.instagram.com/westerncfbd',
-  tiktok: 'https://www.tiktok.com/@western.consultin',
   linkedin: 'https://www.linkedin.com/company/westernconsultingfirm/',
   footerAbout:
     'Western Consulting Firm is a trusted and progressive higher education admission services provider. With a strong mission, vision, and values.',

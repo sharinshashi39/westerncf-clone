@@ -9,7 +9,9 @@ router.get('/', requireAuth, async (req, res, next) => {
   try {
     const cols = await collections();
     const doc = await cols.settings.findOne({ _id: 'main' });
-    return res.json({ ...DEFAULT_SETTINGS, ...(doc || {}) });
+    const out = { ...DEFAULT_SETTINGS, ...(doc || {}) };
+    delete out.instagram; delete out.tiktok;
+    return res.json(out);
   } catch (err) {
     next(err);
   }
