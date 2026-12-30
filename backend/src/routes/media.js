@@ -1,12 +1,9 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { collections } = require('../config/db');
-
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const { saveUpload, listUploads, deleteUpload } = require('../services/mediaStorage');
 
 // Media library is for site assets. Block scriptable/executable uploads
 // (html/js/svg/...) which would be served back from /uploads/.
@@ -16,23 +13,8 @@ const ALLOWED_EXTENSIONS = new Set([
   '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip',
 ]);
 
-function safeFilename(originalname) {
-  const ext = path.extname(String(originalname || '')).toLowerCase();
-  const base = path
-    .basename(String(originalname || 'file'), ext)
-    .replace(/[^a-zA-Z0-9._-]+/g, '_')
-    .replace(/^\.+/, '')
-    .slice(0, 80) || 'file';
-  return `${Date.now()}-${base}${ext}`;
-}
-
-const storage = multer.diskStorage({
-  destination: UPLOAD_DIR,
-  filename: (req, file, cb) => cb(null, safeFilename(file.originalname)),
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(String(file.originalname || '')).toLowerCase();
@@ -86,23 +68,7 @@ async function siteImages() {
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {
-    const files = fs
-      .readdirSync(UPLOAD_DIR, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
-      .map((entry) => {
-        const stat = fs.statSync(path.join(UPLOAD_DIR, entry.name));
-        return {
-          id: entry.name,
-          name: entry.name,
-          url: '/uploads/' + entry.name,
-          size: stat.size,
-          source: 'upload',
-          usedOn: [],
-          usedCount: 0,
-          uploadedAt: stat.mtimeMs,
-        };
-      });
-    files.sort((a, b) => b.uploadedAt - a.uploadedAt);
+    const files = req.query.source === 'site' ? [] : await listUploads();
     const site = req.query.source === 'upload' ? [] : await siteImages().catch(() => []);
     return res.json(req.query.source === 'site' ? site : [...files, ...site]);
   } catch (err) {
@@ -111,43 +77,42 @@ router.get('/', requireAuth, async (req, res, next) => {
 });
 
 router.post('/upload', requireAuth, (req, res, next) => {
-  upload.single('file')(req, res, (err) => {
+  upload.single('file')(req, res, async (err) => {
     if (err) return res.status(400).json({ error: err.message });
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-    return res.json({
-      id: req.file.filename,
-      name: req.file.originalname,
-      url: '/uploads/' + req.file.filename,
-      size: req.file.size,
-    });
+    try {
+      const saved = await saveUpload(req.file);
+      return res.json(saved);
+    } catch (saveErr) {
+      return next(saveErr);
+    }
   });
 });
 
 router.post('/upload/bulk', requireAuth, (req, res, next) => {
-  upload.array('files', 50)(req, res, (err) => {
+  upload.array('files', 50)(req, res, async (err) => {
     if (err) return res.status(400).json({ error: err.message });
-    const files = (req.files || []).map((f) => ({
-      id: f.filename, name: f.originalname, url: '/uploads/' + f.filename, size: f.size, source: 'upload',
-    }));
-    return res.json({ ok: true, count: files.length, files });
+    try {
+      const files = [];
+      for (const f of req.files || []) {
+        const saved = await saveUpload(f);
+        files.push({ ...saved, source: 'upload' });
+      }
+      return res.json({ ok: true, count: files.length, files });
+    } catch (saveErr) {
+      return next(saveErr);
+    }
   });
 });
 
 router.delete('/:id', requireAuth, requireRole('super-admin'), async (req, res, next) => {
   try {
-    // Only ever delete a plain file directly inside UPLOAD_DIR.
-    const id = path.basename(String(req.params.id || ''));
-    const full = path.resolve(UPLOAD_DIR, id);
-    if (!id || id.startsWith('.') || path.dirname(full) !== path.resolve(UPLOAD_DIR)) {
-      return res.status(400).json({ error: 'Invalid file id' });
-    }
-    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) {
-      return res.status(404).json({ error: 'File not found' });
-    }
-    fs.unlinkSync(full);
+    const removed = await deleteUpload(req.params.id);
+    if (!removed) return res.status(404).json({ error: 'File not found' });
     return res.json({ ok: true });
   } catch (err) {
-    next(err);
+    if (err.status === 400) return res.status(400).json({ error: err.message });
+    return next(err);
   }
 });
 

@@ -26,10 +26,36 @@ const DEFAULT_WHATSAPP_TEMPLATES = {
 const hits = new Map();
 function rateLimited(ip) {
   const now = Date.now();
+  if (hits.size > 5000) {
+    for (const [k, times] of hits.entries()) {
+      const fresh = times.filter((t) => now - t < 10 * 60 * 1000);
+      if (fresh.length) hits.set(k, fresh);
+      else hits.delete(k);
+    }
+  }
   const arr = (hits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
   arr.push(now);
   hits.set(ip, arr);
   return arr.length > 8; // max 8 submissions / 10 min / IP
+}
+
+function hasValidProxySecret(req) {
+  const expected = process.env.PROXY_SHARED_SECRET;
+  const provided = req.headers['x-proxy-secret'];
+  if (!expected || typeof provided !== 'string') return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(provided);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function resolveClientIp(req) {
+  // Only trust forwarded visitor IP from our Next.js/Vercel proxy when the
+  // shared secret matches; otherwise use req.ip (Render's 1-hop trusted peer).
+  if (hasValidProxySecret(req)) {
+    const forwarded = String(req.headers['x-forwarded-client-ip'] || '').split(',')[0].trim();
+    if (forwarded) return clean(forwarded, 64);
+  }
+  return clean(req.ip || req.socket?.remoteAddress || 'unknown', 64);
 }
 
 function clean(v, max = 2000) {
@@ -95,7 +121,7 @@ router.post('/forms/submit', async (req, res, next) => {
     const body = req.body || {};
     // Honeypot: bots fill the hidden field; pretend success, store nothing.
     if (body._hp) return res.json({ ok: true });
-    const ip = (req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+    const ip = resolveClientIp(req);
     if (rateLimited(ip)) return res.status(429).json({ error: 'Too many submissions. Please try again later.' });
 
     const rawFields = body.fields && typeof body.fields === 'object' ? body.fields : {};

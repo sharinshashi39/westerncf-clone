@@ -1,6 +1,8 @@
 import { renderLegacySections } from "@/lib/renderLegacy";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
+const BACKEND_URL = (process.env.BACKEND_URL || "http://localhost:4000").replace(/\/+$/, "");
+
+export const dynamic = "force-dynamic";
 
 async function getPage(slug) {
   const res = await fetch(`${BACKEND_URL}/api/site/page/${encodeURIComponent(slug)}`, { cache: "no-store" });

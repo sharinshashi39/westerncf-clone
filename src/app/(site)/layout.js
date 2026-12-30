@@ -3,7 +3,7 @@
 import Script from "next/script";
 import SiteShell from "@/components/site/SiteShell";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
+const BACKEND_URL = (process.env.BACKEND_URL || "http://localhost:4000").replace(/\/+$/, "");
 
 export const metadata = {
   title: "Western Consulting Firm",

@@ -41,7 +41,7 @@ router.put('/me', requireAuth, async (req, res, next) => {
       name: user.name,
       role: user.role || 'editor',
     });
-    res.cookie(COOKIE_NAME, token, sessionCookieOptions());
+    res.cookie(COOKIE_NAME, token, sessionCookieOptions(req));
     return res.json({ id: user._id, name: user.name, email: user.email, role: user.role || 'editor' });
   } catch (err) {
     next(err);

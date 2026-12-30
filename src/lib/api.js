@@ -4,7 +4,7 @@
 // reach the backend directly via BACKEND_URL.
 const BACKEND_URL =
   typeof window === 'undefined'
-    ? process.env.BACKEND_URL || 'http://localhost:4000'
+    ? (process.env.BACKEND_URL || 'http://localhost:4000').replace(/\/+$/, '')
     : '';
 
 async function request(path, options = {}) {

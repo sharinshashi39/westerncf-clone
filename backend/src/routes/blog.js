@@ -1,11 +1,9 @@
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
 const { collections } = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { listUploads } = require('../services/mediaStorage');
 
 const router = express.Router();
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
 
 function sanitizeHtml(html) {
   return String(html ?? '')
@@ -30,12 +28,10 @@ function newId() {
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-function listMediaFiles() {
+async function listMediaFiles() {
   try {
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-    return fs.readdirSync(UPLOAD_DIR, { withFileTypes: true })
-      .filter((e) => e.isFile() && !e.name.startsWith('.'))
-      .map((e) => ({ id: e.name, name: e.name, url: '/uploads/' + e.name }));
+    const uploads = await listUploads();
+    return uploads.map((f) => ({ id: f.id, name: f.name, url: f.url }));
   } catch {
     return [];
   }
@@ -102,14 +98,14 @@ simpleCollection('tags');
 router.get('/meta', requireAuth, async (req, res, next) => {
   try {
     const cols = await collections();
-    const [writers, categories, tags, posts] = await Promise.all([
-      cols.writers.find({}), cols.categories.find({}), cols.tags.find({}), cols.blogPosts.find({}),
+    const [writers, categories, tags, posts, media] = await Promise.all([
+      cols.writers.find({}), cols.categories.find({}), cols.tags.find({}), cols.blogPosts.find({}), listMediaFiles(),
     ]);
     res.json({
       writers: writers.map(serializeDoc),
       categories: categories.map(serializeDoc),
       tags: tags.map(serializeDoc),
-      media: listMediaFiles(),
+      media,
       postCount: posts.length,
     });
   } catch (e) { next(e); }

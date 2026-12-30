@@ -13,6 +13,7 @@ const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const { getDatabase } = require('./config/db');
+const { UPLOAD_DIR, serveUpload } = require('./services/mediaStorage');
 
 const authRoutes = require('./routes/auth');
 const pagesRoutes = require('./routes/pages');
@@ -28,15 +29,30 @@ const contentRoutes = require('./routes/content');
 const teamRoutes = require('./routes/team');
 
 const app = express();
-const PORT = Number(process.env.PORT || process.env.BACKEND_PORT || 4000);
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:3000';
+app.set('trust proxy', 1);
 
-app.use(cors({ origin: FRONTEND_ORIGIN, credentials: true }));
+const PORT = Number(process.env.PORT || process.env.BACKEND_PORT || 4000);
+const ALLOWED_ORIGINS = String(process.env.FRONTEND_ORIGIN || 'http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const clean = String(origin).replace(/\/+$/, '');
+      return callback(null, ALLOWED_ORIGINS.includes(clean));
+    },
+    credentials: true,
+  })
+);
 app.use(cookieParser());
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+app.get('/uploads/:filename', serveUpload);
+app.use('/uploads', express.static(UPLOAD_DIR));
 
 app.get('/api/health', async (req, res, next) => {
   try {
@@ -68,7 +84,7 @@ app.use((err, req, res, next) => {
 getDatabase()
   .then(({ mode }) => {
     app.listen(PORT, () => {
-      console.log(`WesternCF Backend listening on http://localhost:${PORT} (DB mode: ${mode})`);
+      console.log(`WesternCF Backend listening on port ${PORT} (DB mode: ${mode})`);
     });
   })
   .catch((err) => {

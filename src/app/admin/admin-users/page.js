@@ -11,7 +11,7 @@ export default function AdminUsersPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await api.request ? await api.request('/api/admin-users') : await fetch('http://localhost:4000/api/admin-users', { credentials: 'include' }).then((r) => r.json());
+      const data = await api.request('/api/admin-users');
       setUsers(data);
     } catch (e) {
       alert(e.message);
@@ -26,13 +26,10 @@ export default function AdminUsersPage() {
     e.preventDefault();
     setCreating(true);
     try {
-      const res = await fetch('http://localhost:4000/api/admin-users', {
+      await api.request('/api/admin-users', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) throw new Error(await res.text());
       setForm({ name: '', email: '', password: '', role: 'editor' });
       await load();
     } catch (e) {
@@ -45,7 +42,7 @@ export default function AdminUsersPage() {
   const handleDelete = async (id) => {
     if (!confirm('Delete this admin user?')) return;
     try {
-      await fetch(`http://localhost:4000/api/admin-users/${id}`, { method: 'DELETE', credentials: 'include' });
+      await api.request(`/api/admin-users/${encodeURIComponent(id)}`, { method: 'DELETE' });
       await load();
     } catch (e) {
       alert('Delete failed: ' + e.message);

@@ -1,4 +1,6 @@
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:4000';
+const BACKEND_URL = (process.env.BACKEND_URL || 'http://localhost:4000').replace(/\/+$/, '');
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(request, { params }) {
   const { page } = await params;
@@ -19,10 +21,8 @@ export async function GET(request, { params }) {
   } catch {
     return new Response(
       `<!doctype html><html><body style="font-family:system-ui;padding:40px;max-width:600px;margin:auto">
-        <h2>Backend server is not running</h2>
-        <p>Could not connect to <code>${BACKEND_URL}</code>.</p>
-        <p>Start the backend server in another terminal:</p>
-        <pre style="background:#f4f5f7;padding:12px;border-radius:6px">npm --prefix backend run dev</pre>
+        <h2>Service temporarily unavailable</h2>
+        <p>Please refresh in a few moments.</p>
       </body></html>`,
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );

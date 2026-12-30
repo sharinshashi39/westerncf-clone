@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { collections } = require('../config/db');
-const { signSession, sessionCookieOptions, COOKIE_NAME, requireAuth, requireRole } = require('../middleware/auth');
+const { signSession, sessionCookieOptions, clearSessionCookieOptions, COOKIE_NAME, requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -22,7 +22,7 @@ router.post('/login', async (req, res, next) => {
       name: user.name,
       role: user.role || 'editor',
     });
-    res.cookie(COOKIE_NAME, token, sessionCookieOptions());
+    res.cookie(COOKIE_NAME, token, sessionCookieOptions(req));
     return res.json({
       ok: true,
       user: { id: user._id, name: user.name, email: user.email, role: user.role || 'editor' },
@@ -33,7 +33,7 @@ router.post('/login', async (req, res, next) => {
 });
 
 router.post('/logout', requireAuth, (req, res) => {
-  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.clearCookie(COOKIE_NAME, clearSessionCookieOptions(req));
   return res.json({ ok: true });
 });
 

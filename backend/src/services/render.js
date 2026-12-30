@@ -411,6 +411,9 @@ async function renderPage(slug, cols, mode = 'published', query = {}) {
     html = applyBlogTagLinks(html);
     if (query && query.tag) html = await applyBlogTagFilter(html, cols, String(query.tag).trim());
   }
+  if (!html.includes('form-capture.js')) {
+    html = html.replace('</body>', '<script src="/js/form-capture.js"></script>\n</body>');
+  }
   return html;
 }
 

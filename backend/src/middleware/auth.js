@@ -3,7 +3,10 @@ const { jwtVerify, SignJWT } = require('jose');
 // Never fall back to a known secret: if ADMIN_SESSION_SECRET is unset, use an
 // ephemeral per-process secret (sessions reset on restart) and warn loudly.
 if (!process.env.ADMIN_SESSION_SECRET) {
-  console.warn('[auth] ADMIN_SESSION_SECRET is not set; using an ephemeral secret. Set it in .env.local.');
+  const msg = process.env.NODE_ENV === 'production'
+    ? '[auth] CRITICAL: ADMIN_SESSION_SECRET is not set in production; sessions will reset on restart!'
+    : '[auth] ADMIN_SESSION_SECRET is not set; using an ephemeral secret. Set it in .env.local.';
+  console.error(msg);
 }
 const secret = new TextEncoder().encode(
   process.env.ADMIN_SESSION_SECRET || require('crypto').randomBytes(32).toString('hex')
@@ -24,14 +27,28 @@ async function verifySession(token) {
   return payload;
 }
 
-function sessionCookieOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
+function isHttpsRequest(req) {
+  if (process.env.NODE_ENV === 'production') return true;
+  if (!req) return false;
+  return Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+}
+
+function sessionCookieOptions(req) {
   return {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProd,
+    secure: isHttpsRequest(req),
     path: '/',
     maxAge: 7 * 24 * 60 * 60,
+  };
+}
+
+function clearSessionCookieOptions(req) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isHttpsRequest(req),
+    path: '/',
   };
 }
 
@@ -44,7 +61,7 @@ async function requireAuth(req, res, next) {
     req.user = await verifySession(token);
     next();
   } catch {
-    res.clearCookie(COOKIE_NAME, { path: '/' });
+    res.clearCookie(COOKIE_NAME, clearSessionCookieOptions(req));
     return res.status(401).json({ error: 'Invalid session' });
   }
 }
@@ -63,6 +80,7 @@ module.exports = {
   signSession,
   verifySession,
   sessionCookieOptions,
+  clearSessionCookieOptions,
   COOKIE_NAME,
   requireAuth,
   requireRole,
