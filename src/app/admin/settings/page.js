@@ -7,7 +7,7 @@ const GROUPS = [
   { id: 'general', label: 'General', helper: 'Site identity, footer about text and logos.', keys: ['siteName', 'footerAbout', 'copyright', 'logo', 'footerLogo'] },
   { id: 'topbar-contact', label: 'Topbar & Contact', helper: 'Opening hours, location, address and phone numbers.', keys: ['openingHours', 'topbarCtaText', 'topbarCtaUrl', 'floatCtaText', 'locationUrl', 'address', 'mobileAddress', 'phone', 'headerPhone', 'shortPhone', 'email'] },
   { id: 'whatsapp-call', label: 'WhatsApp & Call', helper: 'WhatsApp and click-to-call details.', keys: ['whatsapp', 'whatsappUrl', 'callWaPhone', 'callWaUrl'] },
-  { id: 'social', label: 'Social Links', helper: 'Social profile URLs.', keys: ['facebook', 'youtube', 'instagram', 'tiktok', 'linkedin'] },
+  { id: 'social', label: 'Social Links', helper: 'Social profile URLs.', keys: ['facebook', 'youtube', 'linkedin'] },
   { id: 'seo', label: 'SEO Defaults', helper: 'Used when a page has no SEO of its own.', keys: ['seoTitle', 'seoDescription', 'shareImage', 'favicon'] },
 ];
 
@@ -16,8 +16,7 @@ const LABELS = {
   locationUrl: 'Location URL (Google Maps)', address: 'Address', mobileAddress: 'Mobile Address',
   phone: 'Phone', headerPhone: 'Header Phone', shortPhone: 'Short Phone', whatsapp: 'WhatsApp Number',
   whatsappUrl: 'WhatsApp URL', callWaPhone: 'Call/WhatsApp Phone', callWaUrl: 'Call/WhatsApp URL',
-  email: 'Email', facebook: 'Facebook URL', youtube: 'YouTube URL', instagram: 'Instagram URL',
-  tiktok: 'TikTok URL', linkedin: 'LinkedIn URL', footerAbout: 'Footer About Text', copyright: 'Copyright Text',
+  email: 'Email', facebook: 'Facebook URL', youtube: 'YouTube URL', linkedin: 'LinkedIn URL', footerAbout: 'Footer About Text', copyright: 'Copyright Text',
   seoTitle: 'Default Meta Title', seoDescription: 'Default Meta Description', shareImage: 'Default Share Image', favicon: 'Favicon',
 };
 const HELPERS = {
@@ -29,7 +28,7 @@ const HELPERS = {
   email: 'Contact email address.', whatsapp: 'WhatsApp number with country code.',
   whatsappUrl: 'WhatsApp chat link, e.g. https://wa.me/...', callWaPhone: 'Phone for click-to-call / WhatsApp.',
   callWaUrl: 'tel: or wa.me link for calling.', facebook: 'Facebook profile or page URL.',
-  youtube: 'YouTube channel URL.', instagram: 'Instagram profile URL.', tiktok: 'TikTok profile URL.',
+  youtube: 'YouTube channel URL.',
   linkedin: 'LinkedIn company URL.', footerAbout: 'Short about text shown in the footer.',
   copyright: 'Copyright line shown in the footer.',
   seoTitle: 'Browser/Google title when a page sets none.', seoDescription: 'Google snippet text when a page sets none (150-160 characters).',

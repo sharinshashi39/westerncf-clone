@@ -258,12 +258,15 @@ function applySettings(html, settings) {
 
   if (s.email !== d.email) out = replaceAllLiteral(out, d.email, esc(s.email));
 
-  const socialMap = { facebook: d.facebook, youtube: d.youtube, instagram: d.instagram, tiktok: d.tiktok, linkedin: d.linkedin };
+  const socialMap = { facebook: d.facebook, youtube: d.youtube, linkedin: d.linkedin };
   for (const key of Object.keys(socialMap)) {
     if (s[key] && s[key] !== socialMap[key]) {
       out = replaceAllLiteral(out, socialMap[key], esc(s[key]));
     }
   }
+
+  // Instagram/TikTok removed by request: strip those social links entirely.
+  out = out.replace(/<a\b[^>]*href="[^"]*(?:instagram\.com|tiktok\.com)[^"]*"[^>]*>[\s\S]*?<\/a>/gi, '');
 
   if (s.footerAbout && s.footerAbout !== d.footerAbout) {
     out = replaceAllLiteral(out, d.footerAbout, esc(s.footerAbout));
