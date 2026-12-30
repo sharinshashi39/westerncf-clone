@@ -35,6 +35,7 @@ const COLLECTIONS = [
   'tags',
   'blogPosts',
   'submissions',
+  'whatsappTemplates',
   'auditLog',
 ];
 

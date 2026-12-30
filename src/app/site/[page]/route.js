@@ -3,7 +3,9 @@ const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:4000';
 export async function GET(request, { params }) {
   const { page } = await params;
   try {
-    const res = await fetch(`${BACKEND_URL}/api/site/render/${encodeURIComponent(page)}`, {
+    const tag = new URL(request.url).searchParams.get('tag');
+    const qs = tag ? `?tag=${encodeURIComponent(tag)}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/site/render/${encodeURIComponent(page)}${qs}`, {
       cache: 'no-store',
     });
     const html = await res.text();

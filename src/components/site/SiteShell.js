@@ -69,10 +69,10 @@ export default function SiteShell({ children, settings, menus }) {
                 return (
                   <Fragment key={i}>
                     <div className="has-drop">
-                      <span>{item.label}</span>{isHome ? (item.style === "services" ? null : ' ') : (item.mega ? ' ' : null)}
-                      <div className={`drop ${item.style === "services" ? "services" : ""}`}>
+                      <span>{item.label}</span>
+                      <div className={`drop${item.mega ? ' mega' : ''}${item.style === 'services' ? ' services' : ''}`}>
                         {item.children.map((c, j) => (
-                          <Fragment key={j}><a href={c.href}>{c.label}</a>{isHome && item.mega ? ' ' : null}</Fragment>
+                          <a key={j} href={c.href}>{c.label}</a>
                         ))}
                       </div>
                     </div>{' '}

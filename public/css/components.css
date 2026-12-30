@@ -560,9 +560,22 @@ h1,h2,h3,h4,h5 { color: var(--heading); }
   .footer-bottom .cw strong { font-size: 26px; }
   .footer-bottom .call-wa svg { width: 46px; height: 46px; }
 }
-/* ---- Our Services dropdown + room for the 7th menu item (desktop only) ---- */
+/* ---- Our Services + Study Abroad mega dropdowns (desktop only) ---- */
 @media (min-width: 1025px) {
-  .drop.services { width: max-content; max-width: 520px; }
+  .drop.mega {
+    width: 620px; columns: 3; column-gap: 24px;
+    background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow);
+    border-radius: 6px; padding: 16px 20px;
+  }
+  .drop.mega a, .drop.services a {
+    font-size: 14px; font-weight: 600; color: var(--muted);
+    padding: 7px 6px; break-inside: avoid;
+  }
+  .drop.services {
+    width: 560px; columns: 2; column-gap: 24px;
+    background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow);
+    border-radius: 6px; padding: 16px 20px;
+  }
   .main-nav { gap: clamp(12px, 2vw, 30px); }
   .main-nav > a, .main-nav > .has-drop > span { white-space: nowrap; }
 }

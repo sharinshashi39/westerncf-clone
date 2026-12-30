@@ -10,8 +10,17 @@ const { notifySubmission } = require('../services/notify');
 
 const router = express.Router();
 
-const STATUSES = ['new', 'contacted', 'counseling', 'applied', 'enrolled', 'lost', 'spam'];
+const STATUSES = ['new', 'contacted', 'counseling', 'applied', 'enrolled', 'lost', 'spam', 'accepted', 'rejected'];
 const FORM_TYPES = ['country-inquiry', 'student-inquiry', 'contact', 'apply-now', 'b2b-partnership', 'newsletter', 'booking', 'general'];
+
+// WhatsApp template keys (allowed on PUT /api/whatsapp-templates).
+const ALLOWED_WA_KEYS = ['received', 'accepted', 'rejected', 'documentsNeeded'];
+const DEFAULT_WHATSAPP_TEMPLATES = {
+  received: 'Hello {name}, thank you for contacting Western Consulting Firm. We have received your request and a counselor will reach out shortly.',
+  accepted: 'Hello {name}, good news — your request has been accepted. We will follow up with the next steps.',
+  rejected: 'Hello {name}, thank you for your interest. After review we are unable to move forward at this time. We wish you the best.',
+  documentsNeeded: 'Hello {name}, to proceed we need the following documents: please reply with the requested items so we can continue.',
+};
 
 // Simple in-memory rate limit per IP (per instance; enough for free tier).
 const hits = new Map();
@@ -40,6 +49,44 @@ async function audit(cols, actor, action, targetId, detail) {
       at: new Date().toISOString(),
     });
   } catch { /* audit is best-effort */ }
+}
+
+// Append an immutable history entry: { action, adminName, adminEmail, at }.
+// The "WhatsApp opened" action label is exact and never "sent".
+function appendHistory(sub, action, user, at) {
+  const history = Array.isArray(sub.history) ? [...sub.history] : [];
+  history.push({
+    action,
+    adminName: (user && (user.name || user.email)) || 'admin',
+    adminEmail: (user && user.email) || '',
+    at: at || new Date().toISOString(),
+  });
+  return history;
+}
+
+// Lazily seed the whatsappTemplates collection with defaults on first access.
+async function ensureTemplates(cols) {
+  let doc = await cols.whatsappTemplates.findOne({ _id: 'main' });
+  if (!doc) {
+    const now = new Date().toISOString();
+    await cols.whatsappTemplates.insertOne({ _id: 'main', templates: DEFAULT_WHATSAPP_TEMPLATES, updatedAt: now });
+    doc = await cols.whatsappTemplates.findOne({ _id: 'main' });
+  }
+  return doc;
+}
+
+// Combined filters shared by GET /submissions, stats source and export.csv.
+function applySubmissionsFilter(all, query = {}) {
+  let out = all;
+  if (query.status) out = out.filter((s) => s.status === query.status);
+  if (query.formType) out = out.filter((s) => s.formType === query.formType);
+  if (query.sourcePage) out = out.filter((s) => s.sourcePage === query.sourcePage);
+  if (query.assignedTo) out = out.filter((s) => s.assignedTo === query.assignedTo);
+  if (query.q) {
+    const needle = String(query.q).toLowerCase();
+    out = out.filter((s) => JSON.stringify(s).toLowerCase().includes(needle));
+  }
+  return out;
 }
 
 // ---- Public capture -------------------------------------------------------
@@ -81,6 +128,8 @@ router.post('/forms/submit', async (req, res, next) => {
       status: 'new',
       assignedTo: '',
       notes: [],
+      history: [],
+      followUpDate: '',
       consent: Boolean(body.consent),
       utm: body.utm && typeof body.utm === 'object' ? Object.fromEntries(Object.entries(body.utm).slice(0, 10).map(([k, v]) => [clean(k, 40), clean(v, 200)])) : {},
       ip,
@@ -99,22 +148,26 @@ router.get('/submissions/stats', requireAuth, async (req, res, next) => {
   try {
     const cols = await collections();
     const all = await cols.submissions.find({});
-    const byStatus = {}; const byForm = {};
+    const byStatus = {}; const byForm = {}; const byFormType = {};
     for (const s of all) {
       byStatus[s.status] = (byStatus[s.status] || 0) + 1;
       byForm[s.formType] = (byForm[s.formType] || 0) + 1;
+      const key = FORM_TYPES.includes(s.formType) ? s.formType : 'other';
+      byFormType[key] = (byFormType[key] || 0) + 1;
     }
-    return res.json({ total: all.length, unread: byStatus.new || 0, byStatus, byForm });
+    return res.json({ total: all.length, unread: byStatus.new || 0, new: byStatus.new || 0, byStatus, byForm, byFormType });
   } catch (err) { return next(err); }
 });
 
 router.get('/submissions/export.csv', requireAuth, async (req, res, next) => {
   try {
     const cols = await collections();
-    const all = (await cols.submissions.find({})).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    let all = await cols.submissions.find({});
+    all = applySubmissionsFilter(all, req.query);
+    all.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['id', 'createdAt', 'formType', 'sourcePage', 'status', 'assignedTo', 'name', 'email', 'phone', 'fields'].join(',')];
-    for (const s of all) rows.push([s._id, s.createdAt, s.formType, s.sourcePage, s.status, s.assignedTo, s.name, s.email, s.phone, JSON.stringify(s.fields || {})].map(q).join(','));
+    const rows = [['id', 'createdAt', 'formType', 'sourcePage', 'status', 'followUpDate', 'assignedTo', 'name', 'email', 'phone', 'fields'].join(',')];
+    for (const s of all) rows.push([s._id, s.createdAt, s.formType, s.sourcePage, s.status, s.followUpDate || '', s.assignedTo, s.name, s.email, s.phone, JSON.stringify(s.fields || {})].map(q).join(','));
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="submissions.csv"');
     return res.send(rows.join('\n'));
@@ -125,14 +178,7 @@ router.get('/submissions', requireAuth, async (req, res, next) => {
   try {
     const cols = await collections();
     let all = await cols.submissions.find({});
-    const { status, formType, assignedTo, q } = req.query;
-    if (status) all = all.filter((s) => s.status === status);
-    if (formType) all = all.filter((s) => s.formType === formType);
-    if (assignedTo) all = all.filter((s) => s.assignedTo === assignedTo);
-    if (q) {
-      const needle = String(q).toLowerCase();
-      all = all.filter((s) => JSON.stringify(s).toLowerCase().includes(needle));
-    }
+    all = applySubmissionsFilter(all, req.query);
     all.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
@@ -154,20 +200,85 @@ router.patch('/submissions/:id', requireAuth, async (req, res, next) => {
     const cols = await collections();
     const sub = await cols.submissions.findOne({ _id: req.params.id });
     if (!sub) return res.status(404).json({ error: 'Submission not found' });
-    const set = { updatedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const history = Array.isArray(sub.history) ? [...sub.history] : [];
+    const addH = (action) => history.push({
+      action,
+      adminName: (req.user && (req.user.name || req.user.email)) || 'admin',
+      adminEmail: (req.user && req.user.email) || '',
+      at: now,
+    });
+    const set = { updatedAt: now };
     const changes = [];
+    let dirty = false;
+
     if (req.body.status !== undefined) {
       if (!STATUSES.includes(req.body.status)) return res.status(400).json({ error: `status must be one of ${STATUSES.join(', ')}` });
-      set.status = req.body.status; changes.push(`status ${sub.status} -> ${set.status}`);
+      if (req.body.status !== sub.status) {
+        set.status = req.body.status;
+        changes.push(`status ${sub.status} -> ${set.status}`);
+        addH(`status: ${sub.status} -> ${set.status}`);
+        dirty = true;
+      }
     }
-    if (req.body.assignedTo !== undefined) { set.assignedTo = clean(req.body.assignedTo, 200); changes.push(`assignedTo=${set.assignedTo}`); }
-    if (req.body.note) {
-      set.notes = [...(sub.notes || []), { text: clean(req.body.note, 2000), by: req.user.email, at: set.updatedAt }];
+    if (req.body.assignedTo !== undefined) {
+      set.assignedTo = clean(req.body.assignedTo, 200);
+      changes.push(`assignedTo=${set.assignedTo}`);
+      dirty = true;
+    }
+    if (req.body.note !== undefined && req.body.note !== null && String(req.body.note).trim() !== '') {
+      const text = clean(req.body.note, 2000);
+      set.notes = [...(sub.notes || []), { text, by: req.user.email, at: now }];
       changes.push('note added');
+      addH('note added');
+      dirty = true;
     }
+    if (req.body.followUpDate !== undefined) {
+      const v = req.body.followUpDate;
+      if (v === null || v === '') {
+        set.followUpDate = '';
+        changes.push('followUpDate cleared');
+        addH('followUpDate: cleared');
+        dirty = true;
+      } else if (typeof v === 'string') {
+        const trimmed = v.trim();
+        if (isNaN(new Date(trimmed).getTime())) return res.status(400).json({ error: 'followUpDate must be a valid ISO date or empty' });
+        set.followUpDate = trimmed;
+        changes.push(`followUpDate -> ${trimmed}`);
+        addH(`followUpDate: ${trimmed}`);
+        dirty = true;
+      } else {
+        return res.status(400).json({ error: 'followUpDate must be an ISO date string or empty' });
+      }
+    }
+    if (req.body.whatsappOpened === true) {
+      changes.push('WhatsApp opened');
+      addH('WhatsApp opened');
+      dirty = true;
+    }
+
+    if (!dirty) return res.json(sub);
+
+    set.history = history;
     await cols.submissions.updateOne({ _id: sub._id }, { $set: set });
     await audit(cols, req.user, 'submission.update', sub._id, changes.join('; '));
-    return res.json({ ...sub, ...set });
+    const updated = await cols.submissions.findOne({ _id: sub._id });
+    return res.json(updated);
+  } catch (err) { return next(err); }
+});
+
+// Dedicated authenticated action to log "WhatsApp opened" (never "sent").
+router.post('/submissions/:id/whatsapp-open', requireAuth, async (req, res, next) => {
+  try {
+    const cols = await collections();
+    const sub = await cols.submissions.findOne({ _id: req.params.id });
+    if (!sub) return res.status(404).json({ error: 'Submission not found' });
+    const now = new Date().toISOString();
+    const history = appendHistory(sub, 'WhatsApp opened', req.user, now);
+    await cols.submissions.updateOne({ _id: sub._id }, { $set: { history, updatedAt: now } });
+    await audit(cols, req.user, 'submission.whatsappOpen', sub._id, 'WhatsApp opened');
+    const updated = await cols.submissions.findOne({ _id: sub._id });
+    return res.json(updated);
   } catch (err) { return next(err); }
 });
 
@@ -182,7 +293,10 @@ router.post('/submissions/bulk', requireAuth, async (req, res, next) => {
         if (req.user.role !== 'super-admin') return res.status(403).json({ error: 'Delete requires super-admin' });
         await cols.submissions.deleteOne({ _id: id }); done += 1;
       } else if (action === 'status' && STATUSES.includes(status)) {
-        await cols.submissions.updateOne({ _id: id }, { $set: { status, updatedAt: new Date().toISOString() } }); done += 1;
+        const sub = await cols.submissions.findOne({ _id: id });
+        if (!sub) continue;
+        const history = appendHistory(sub, `status: ${sub.status} -> ${status}`, req.user);
+        await cols.submissions.updateOne({ _id: id }, { $set: { status, updatedAt: new Date().toISOString(), history } }); done += 1;
       } else if (action === 'assign') {
         await cols.submissions.updateOne({ _id: id }, { $set: { assignedTo: clean(assignedTo, 200), updatedAt: new Date().toISOString() } }); done += 1;
       }
@@ -198,6 +312,37 @@ router.delete('/submissions/:id', requireAuth, requireRole('super-admin'), async
     await cols.submissions.deleteOne({ _id: req.params.id });
     await audit(cols, req.user, 'submission.delete', req.params.id, '');
     return res.json({ ok: true });
+  } catch (err) { return next(err); }
+});
+
+// ---- WhatsApp templates (persisted; never sent email) -----------------------
+router.get('/whatsapp-templates', requireAuth, async (req, res, next) => {
+  try {
+    const cols = await collections();
+    const doc = await ensureTemplates(cols);
+    return res.json({ templates: doc.templates || DEFAULT_WHATSAPP_TEMPLATES });
+  } catch (err) { return next(err); }
+});
+
+router.put('/whatsapp-templates', requireAuth, async (req, res, next) => {
+  try {
+    const cols = await collections();
+    const body = req.body || {};
+    const updates = (body.templates && typeof body.templates === 'object') ? body.templates : body;
+    const keys = Object.keys(updates);
+    if (keys.length === 0) return res.status(400).json({ error: 'No templates provided' });
+    for (const k of keys) {
+      if (!ALLOWED_WA_KEYS.includes(k)) return res.status(400).json({ error: `Unknown template key: ${k}. Allowed: ${ALLOWED_WA_KEYS.join(', ')}` });
+      const t = updates[k];
+      if (typeof t !== 'string' || t.trim() === '') return res.status(400).json({ error: `Template '${k}' must be non-empty text` });
+    }
+    const doc = await ensureTemplates(cols);
+    const merged = { ...(doc.templates || DEFAULT_WHATSAPP_TEMPLATES), ...updates };
+    const now = new Date().toISOString();
+    await cols.whatsappTemplates.updateOne({ _id: 'main' }, { $set: { templates: merged, updatedAt: now } });
+    await audit(cols, req.user, 'whatsappTemplates.update', 'main', keys.join(','));
+    const updated = await cols.whatsappTemplates.findOne({ _id: 'main' });
+    return res.json({ templates: updated.templates });
   } catch (err) { return next(err); }
 });
 

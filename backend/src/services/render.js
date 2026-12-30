@@ -275,7 +275,51 @@ function applySettings(html, settings) {
   return out;
 }
 
-async function renderPage(slug, cols, mode = 'published') {
+function applyBlogTagLinks(html) {
+  return html.replace(/(<div class="bs-tags">)([\s\S]*?)(<\/div>)/, (m, open, inner, close) => {
+    const links = inner.replace(/<span>([^<]+)<\/span>/g, (_, tag) => {
+      const t = String(tag || '').trim();
+      if (!t) return '';
+      return `<a class="bs-tag-link" href="/blog.html?tag=${encodeURIComponent(t)}">${esc(t)}</a>`;
+    });
+    return open + links + close;
+  });
+}
+
+function normTag(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+async function applyBlogTagFilter(html, cols, tag) {
+  const needle = normTag(tag);
+  if (!needle) return html;
+  const posts = await cols.pages.find({ group: 'Blog' });
+  const matchedSlugs = new Set();
+  for (const p of posts) {
+    const id = String(p._id || p.slug || '');
+    if (!id.startsWith('blog-post-')) continue;
+    const text = [p.title, p.seo && p.seo.title, p.shellHead || '', JSON.stringify(p.sections || [])].join(' ');
+    if (normTag(text).includes(needle)) matchedSlugs.add(id.replace(/\.html$/, ''));
+  }
+  const cardRe = /<article class="blog-post-card reveal">[\s\S]*?<\/article>/g;
+  const cards = html.match(cardRe) || [];
+  const kept = cards.filter((card) => {
+    const link = card.match(/<h2>\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+    if (!link) return false;
+    const hrefSlug = link[1].replace(/^\//, '').replace(/\.html$/, '');
+    const title = link[2].replace(/<[^>]+>/g, '');
+    return matchedSlugs.has(hrefSlug) || normTag(title).includes(needle);
+  });
+  const chip = `<div class="bs-tag-filter">Posts tagged <strong>${esc(tag)}</strong> · <a href="/blog.html">Clear &times;</a></div>`;
+  const replacement = kept.length ? kept.join('\n') : '<div class="bs-tag-empty">No posts found for this tag.</div>';
+  let out = html.replace(cardRe, () => '@@BLOG_KEEP@@').replace('@@BLOG_KEEP@@', chip + '\n' + replacement);
+  out = out.replace(/@@BLOG_KEEP@@/g, '');
+  const safeNeedle = encodeURIComponent(tag).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  out = out.replace(new RegExp(`(<a class="bs-tag-link" href="/blog\\.html\\?tag=${safeNeedle}")`, 'g'), '$1 on');
+  return out;
+}
+
+async function renderPage(slug, cols, mode = 'published', query = {}) {
   const pageDoc = await cols.pages.findOne({ _id: slug });
   if (!pageDoc) return null;
 
@@ -312,6 +356,10 @@ async function renderPage(slug, cols, mode = 'published') {
 
   let html = finalHead + renderedSections + '\n' + String(pageDoc.shellTail || '');
   html = applySettings(html, settingsDoc);
+  if (slug === 'blog') {
+    html = applyBlogTagLinks(html);
+    if (query && query.tag) html = await applyBlogTagFilter(html, cols, String(query.tag).trim());
+  }
   return html;
 }
 
