@@ -79,7 +79,7 @@ export default function AdminUsersPage() {
                 <th style={{ padding: 10, textAlign: 'left' }}>Email</th>
                 <th style={{ padding: 10, textAlign: 'left' }}>Role</th>
                 <th style={{ padding: 10, textAlign: 'left' }}>Created</th>
-                <th style={{ padding: 10, textAlign: 'right' }}>Actions</th>
+                <th style={{ padding: 10, textAlign: 'center' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -89,7 +89,7 @@ export default function AdminUsersPage() {
                   <td style={{ padding: 10 }}>{u.email}</td>
                   <td style={{ padding: 10 }}>{u.role}</td>
                   <td style={{ padding: 10, fontSize: 11, color: 'var(--adm-muted)' }}>{u.createdAt ? new Date(u.createdAt).toLocaleString() : '—'}</td>
-                  <td style={{ padding: 10, textAlign: 'right' }}>
+                  <td style={{ padding: 10, textAlign: 'center' }}>
                     <button onClick={() => handleDelete(u.id)} style={{ fontSize: 12, background: 'none', border: 'none', color: '#E82030', cursor: 'pointer' }}>Delete</button>
                   </td>
                 </tr>

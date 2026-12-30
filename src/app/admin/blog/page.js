@@ -149,7 +149,7 @@ export default function BlogPage() {
           <thead>
             <tr style={{ textAlign: 'left', borderBottom: '2px solid #e5e7eb' }}>
               {['Source', 'Title', 'Status', 'Category', 'Updated', 'Actions'].map((h, i) => (
-                <th key={h} style={{ padding: '8px 8px', color: 'var(--adm-muted)', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', textAlign: i === 5 ? 'right' : 'left', width: i === 1 ? 'auto' : undefined }}>{h}</th>
+                <th key={h} style={{ padding: '8px 8px', color: 'var(--adm-muted)', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', textAlign: i === 5 ? 'center' : 'left', width: i === 1 ? 'auto' : undefined }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -168,7 +168,7 @@ export default function BlogPage() {
                   <td style={{ padding: '10px 8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{it.status}</td>
                   <td style={{ padding: '10px 8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{it.category}</td>
                   <td style={{ padding: '10px 8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{updatedText}</td>
-                  <td style={{ padding: '10px 8px', textAlign: 'right', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                  <td style={{ padding: '10px 8px', textAlign: 'center', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
                     {isPage ? (
                       <>
                         <Link href={`/admin/pages/${it.id}`} style={{ ...btn, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>Edit</Link>

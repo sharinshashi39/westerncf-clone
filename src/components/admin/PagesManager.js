@@ -93,16 +93,6 @@ export default function PagesManager({ group = null, title = 'All Pages' }) {
     }
   };
 
-  const handleDuplicate = async (slug) => {
-    const title = window.prompt('Title for the duplicate:', `Copy of ${slug}`);
-    if (title === null) return;
-    try {
-      await api.duplicatePage(slug, title);
-      load();
-    } catch (e) {
-      alert('Duplicate failed: ' + e.message);
-    }
-  };
 
   const handlePublish = async (slug) => {
     try {
@@ -188,7 +178,7 @@ export default function PagesManager({ group = null, title = 'All Pages' }) {
                 <th>STATUS</th>
                 <th className="col-hide-sm">SECTIONS</th>
                 <th className="col-hide-md">UPDATED</th>
-                <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                <th style={{ textAlign: 'center' }}>ACTIONS</th>
               </tr>
             </thead>
             <tbody>
@@ -207,7 +197,7 @@ export default function PagesManager({ group = null, title = 'All Pages' }) {
                   </td>
                   <td className="col-hide-sm">{p.sectionCount}</td>
                   <td className="col-hide-md">{p.updatedAt ? new Date(p.updatedAt).toLocaleString() : '—'}</td>
-                  <td>
+                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <Link href={`/admin/pages/${p.slug}`} style={{ marginRight: 8, fontSize: 12, color: 'var(--adm-brand)', textDecoration: 'none', fontWeight: 700 }}>Edit →</Link>
                     <a href={`/${p.slug}`} target="_blank" rel="noopener" style={{ marginRight: 8, fontSize: 12, color: 'var(--adm-muted)', textDecoration: 'none', fontWeight: 600 }}>View</a>
                     {p.status !== 'published' && (
@@ -216,7 +206,6 @@ export default function PagesManager({ group = null, title = 'All Pages' }) {
                         <button onClick={() => handlePublish(p.slug)} style={{ marginRight: 8, fontSize: 12, background: 'none', border: 'none', color: 'var(--adm-green)', cursor: 'pointer', fontWeight: 700 }}>Publish</button>
                       </>
                     )}
-                    <button onClick={() => handleDuplicate(p.slug)} style={{ marginRight: 8, fontSize: 12, background: 'none', border: 'none', color: 'var(--adm-text)', cursor: 'pointer' }}>Dup</button>
                     <button onClick={() => handleDelete(p.slug)} style={{ fontSize: 12, background: 'none', border: 'none', color: 'var(--adm-brand)', cursor: 'pointer' }}>Del</button>
                   </td>
                 </tr>

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { SECTION_TEMPLATES as TEMPLATES } from '@/lib/sectionTemplates';
 import { ImageField } from '@/components/admin/MediaPicker';
+import TeamManager from '@/components/admin/TeamManager';
 
 const btnBase = { padding: '8px 14px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: 'var(--adm-text)', fontFamily: 'inherit' };
 const redBtn = { padding: '8px 16px', background: 'var(--adm-brand)', color: '#fff', border: 0, borderRadius: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 700, fontFamily: 'inherit' };
@@ -240,6 +241,16 @@ export default function PageEditorPage({ params }) {
           <button onClick={handlePublish} disabled={saving} style={redBtn}>Publish</button>
         </div>
       </div>
+
+      {slug === 'team' && (
+        <div className="adm-card" style={{ padding: 20, marginBottom: 22, maxWidth: 1180 }}>
+          <TeamManager embedded />
+          <p className="adm-muted" style={{ fontSize: 12.5, margin: '16px 0 0', borderTop: '1px solid var(--adm-border)', paddingTop: 12 }}>
+            Changes above save instantly to the database and show on the public Team page — no Publish needed for people.
+            The page sections below (heading, logos) still use Save draft / Publish.
+          </p>
+        </div>
+      )}
 
       {/* CARD GRID */}
       <div>
