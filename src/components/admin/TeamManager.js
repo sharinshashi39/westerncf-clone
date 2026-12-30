@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { ImageField } from '@/components/admin/MediaPicker';
 
@@ -16,6 +16,7 @@ export default function TeamManager({ embedded = false }) {
   const [picked, setPicked] = useState([]); // ordered member ids
   const [newTeamName, setNewTeamName] = useState('');
   const [busy, setBusy] = useState(false);
+  const newTeamRef = useRef(null);
 
   const load = async () => {
     setLoading(true);
@@ -65,7 +66,11 @@ export default function TeamManager({ embedded = false }) {
   };
 
   const createTeam = async () => {
-    if (!newTeamName.trim()) return;
+    if (!newTeamName.trim()) {
+      alert('Type a team name first, e.g. Dhaka Office');
+      newTeamRef.current?.focus();
+      return;
+    }
     setBusy(true);
     try { await api.createTeam({ name: newTeamName.trim() }); setNewTeamName(''); await load(); }
     catch (e) { alert('Create failed: ' + e.message); }
@@ -181,10 +186,10 @@ export default function TeamManager({ embedded = false }) {
       ) : (
         <div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-            <input className="adm-input" placeholder="New team name, e.g. Dhaka Office" value={newTeamName}
+            <input ref={newTeamRef} className="adm-input" placeholder="Type new team name, e.g. Dhaka Office" value={newTeamName}
               onChange={(e) => setNewTeamName(e.target.value)} style={{ maxWidth: 300 }}
               onKeyDown={(e) => { if (e.key === 'Enter') void createTeam(); }} />
-            <button type="button" onClick={createTeam} disabled={busy || !newTeamName.trim()}>+ Create team</button>
+            <button type="button" onClick={createTeam} disabled={busy} style={{ color: '#E82030', borderColor: '#E82030' }}>{busy ? 'Creating…' : '+ Create team'}</button>
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
             {teams.map((t) => (

@@ -324,7 +324,7 @@ async function applyBlogTagFilter(html, cols, tag) {
 // Teams flagged showOnWebsite are shown (in order); if none is flagged,
 // all visible employees show in one grid (original look). Same card
 // markup/CSS as the original frontend — only the people change.
-async function applyTeamSection(html, cols, mode = 'published') {
+async function applyTeamSection(html, cols, mode = 'published', subtitle = '') {
   if (!html.includes('team-grid')) return html;
   let teams = [], employees = [];
   try {
@@ -361,7 +361,11 @@ async function applyTeamSection(html, cols, mode = 'published') {
     const members = [...visible].sort((a, b) => (a.order || 0) - (b.order || 0));
     grids = `<div class="team-grid">${members.map(card).join('')}</div>`;
   }
-  return html.replace(/<div class="team-grid">[\s\S]*?<\/div>(?=\s*<\/div>\s*<\/section>)/, () => grids);
+  let out = html.replace(/<div class="team-grid">[\s\S]*?<\/div>(?=\s*<\/div>\s*<\/section>)/, () => grids);
+  if (subtitle) {
+    out = out.replace(/(<section class="team-section">[\s\S]*?<\/h2>)/, `$1<p class="team-subtitle">${esc(subtitle)}</p>`);
+  }
+  return out;
 }
 
 async function renderPage(slug, cols, mode = 'published', query = {}) {
@@ -401,7 +405,8 @@ async function renderPage(slug, cols, mode = 'published', query = {}) {
 
   let html = finalHead + renderedSections + '\n' + String(pageDoc.shellTail || '');
   html = applySettings(html, settingsDoc);
-  html = await applyTeamSection(html, cols, mode);
+  const teamSec = sections.find((s) => String(s.label || '').includes('Meet Our Dedicated Team') || String(s.data?.htmlSkeleton || '').includes('team-grid'));
+  html = await applyTeamSection(html, cols, mode, teamSec?.data?.teamSubtitle || '');
   if (slug === 'blog') {
     html = applyBlogTagLinks(html);
     if (query && query.tag) html = await applyBlogTagFilter(html, cols, String(query.tag).trim());

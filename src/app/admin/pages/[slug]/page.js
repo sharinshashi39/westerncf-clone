@@ -323,6 +323,23 @@ export default function PageEditorPage({ params }) {
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px' }}>
             {isTeamSection && (
               <div>
+                <div style={{ marginBottom: 18, paddingBottom: 16, borderBottom: '1px solid var(--adm-border)' }}>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 10 }}>
+                    Section title
+                    <input className="adm-input" style={{ marginTop: 4 }}
+                      value={selectedSection?.data?.values?.f1 ?? 'Meet Our Dedicated Team'}
+                      onChange={(e) => handleFieldChange(selected, 'f1', e.target.value)} />
+                  </label>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700 }}>
+                    Section subtitle <span className="adm-muted" style={{ fontWeight: 400 }}>(optional, shown under the title)</span>
+                    <input className="adm-input" style={{ marginTop: 4 }} placeholder="e.g. Meet the counselors who will guide you"
+                      value={selectedSection?.data?.teamSubtitle || ''}
+                      onChange={(e) => handleArrayChange(selected, 'teamSubtitle', e.target.value)} />
+                  </label>
+                  <p className="adm-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
+                    Title/subtitle: click <strong>Save section</strong>, then <strong>Publish</strong> to show on the website.
+                  </p>
+                </div>
                 <TeamManager embedded />
                 <p className="adm-muted" style={{ fontSize: 12.5, margin: '16px 0 0', borderTop: '1px solid var(--adm-border)', paddingTop: 12 }}>
                   People/picture changes save to the database immediately, but the public website
