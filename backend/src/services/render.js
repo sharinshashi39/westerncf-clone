@@ -319,6 +319,40 @@ async function applyBlogTagFilter(html, cols, tag) {
   return out;
 }
 
+
+// Public Team page: cards come from the employee directory + teams.
+// Teams flagged showOnWebsite are shown (in order); if none is flagged,
+// all visible employees show in one grid (original look). Same card
+// markup/CSS as the original frontend — only the people change.
+async function applyTeamSection(html, cols) {
+  if (!html.includes('team-grid')) return html;
+  let teams = [], employees = [];
+  try {
+    [teams, employees] = await Promise.all([cols.teams.find({}), cols.teamMembers.find({})]);
+  } catch { return html; }
+  if (!employees.length) return html;
+  const visible = employees.filter((e) => e.visible !== false);
+  const card = (e) => {
+    const photo = e.photo ? (e.photo.startsWith('http') || e.photo.startsWith('/') ? e.photo : '/' + e.photo.replace(/^\/+/, '')) : '';
+    return `<article class="team-card reveal"><a class="photo" href="#">${photo ? `<img src="${esc(photo)}" alt="${esc(e.name)}">` : ''}</a><h3><a href="#">${esc(e.name)}</a></h3><p>${esc(e.designation || '')}</p></article>`;
+  };
+  const shown = teams.filter((t) => t.visible !== false && t.showOnWebsite)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+  let grids;
+  if (shown.length) {
+    grids = shown.map((t) => {
+      const members = visible.filter((e) => (e.teamIds || []).includes(t._id))
+        .sort((a, b) => ((a.teamOrders || {})[t._id] ?? a.order ?? 0) - ((b.teamOrders || {})[t._id] ?? b.order ?? 0));
+      const heading = shown.length > 1 ? `<h3 class="team-group-title">${esc(t.name)}</h3>` : '';
+      return heading + `<div class="team-grid">${members.map(card).join('')}</div>`;
+    }).join('');
+  } else {
+    const members = [...visible].sort((a, b) => (a.order || 0) - (b.order || 0));
+    grids = `<div class="team-grid">${members.map(card).join('')}</div>`;
+  }
+  return html.replace(/<div class="team-grid">[\s\S]*?<\/div>(?=\s*<\/div>\s*<\/section>)/, () => grids);
+}
+
 async function renderPage(slug, cols, mode = 'published', query = {}) {
   const pageDoc = await cols.pages.findOne({ _id: slug });
   if (!pageDoc) return null;
@@ -356,6 +390,7 @@ async function renderPage(slug, cols, mode = 'published', query = {}) {
 
   let html = finalHead + renderedSections + '\n' + String(pageDoc.shellTail || '');
   html = applySettings(html, settingsDoc);
+  html = await applyTeamSection(html, cols);
   if (slug === 'blog') {
     html = applyBlogTagLinks(html);
     if (query && query.tag) html = await applyBlogTagFilter(html, cols, String(query.tag).trim());
@@ -376,5 +411,6 @@ module.exports = {
   renderSection,
   replaceAllLiteral,
   applySettings,
+  applyTeamSection,
   renderPage,
 };

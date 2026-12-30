@@ -41,6 +41,7 @@ const ACTIONS = [
   { label: 'Write a blog post', hint: 'Action · blog editor', href: '/admin/blog' },
   { label: 'Bulk import blog posts', hint: 'Action · blog', href: '/admin/blog/bulk' },
   { label: 'Submissions / leads', hint: 'Operations · form inbox', href: '/admin/submissions' },
+  { label: 'Team / employees', hint: 'People · teams shown on website', href: '/admin/team' },
   { label: 'Upload media', hint: 'Action · media library', href: '/admin/media' },
   { label: 'Site settings', hint: 'Action · settings, menus, footer', href: '/admin/settings' },
   { label: 'Admin users', hint: 'Action · roles and access', href: '/admin/admin-users' },
@@ -204,6 +205,7 @@ export default function AdminShell({ children }) {
           );
         })}
         {navItem('/admin/submissions', '✉  Submissions', unreadLeads || undefined)}
+        {navItem('/admin/team', '👥  Team & Employees')}
         {navItem('/admin/blog', '✎  Blog', blogCount)}
         {navItem('/admin/media', '▦  Media')}
 

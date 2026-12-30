@@ -69,6 +69,17 @@ export const api = {
   deleteSubmission: (id) => request(`/api/submissions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   bulkSubmissions: (body) => request('/api/submissions/bulk', { method: 'POST', body: JSON.stringify(body) }),
 
+  // Employees + Teams
+  listEmployees: () => request('/api/employees'),
+  createEmployee: (body) => request('/api/employees', { method: 'POST', body: JSON.stringify(body) }),
+  updateEmployee: (id, body) => request(`/api/employees/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteEmployee: (id) => request(`/api/employees/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listTeams: () => request('/api/teams'),
+  createTeam: (body) => request('/api/teams', { method: 'POST', body: JSON.stringify(body) }),
+  updateTeam: (id, body) => request(`/api/teams/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteTeam: (id) => request(`/api/teams/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  setTeamMembers: (id, memberIds) => request(`/api/teams/${encodeURIComponent(id)}/members`, { method: 'PUT', body: JSON.stringify({ memberIds }) }),
+
   // Blog 3A: writers / categories / tags
   blogMeta: () => request('/api/blog/meta'),
   listWriters: () => request('/api/blog/writers'),

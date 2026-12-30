@@ -25,6 +25,7 @@ const adminUsersRoutes = require('./routes/adminUsers');
 const blogRoutes = require('./routes/blog');
 const submissionsRoutes = require('./routes/submissions');
 const contentRoutes = require('./routes/content');
+const teamRoutes = require('./routes/team');
 
 const app = express();
 const PORT = Number(process.env.PORT || process.env.BACKEND_PORT || 4000);
@@ -57,6 +58,7 @@ app.use('/api/admin-users', adminUsersRoutes);
 app.use('/api/blog', blogRoutes);
 app.use('/api', submissionsRoutes);
 app.use('/api', contentRoutes);
+app.use('/api', teamRoutes);
 
 app.use((err, req, res, next) => {
   console.error('[Backend Error]', err);
