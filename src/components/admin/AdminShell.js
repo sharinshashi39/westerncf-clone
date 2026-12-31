@@ -167,12 +167,11 @@ export default function AdminShell({ children }) {
 
   const sidebar = (
     <aside className="adm-side" style={{ width: 232, display: 'flex', flexDirection: 'column', height: '100vh' }}>
-      <div style={{ padding: '16px 16px 6px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ width: 20, height: 20, borderRadius: 5, background: '#e82030', display: 'inline-block' }} />
-          <strong style={{ fontSize: 16, color: '#fff' }}>WesternCF</strong>
+      <div style={{ padding: '14px 14px 8px' }}>
+        <div style={{ background: '#fff', borderRadius: 8, padding: '6px 8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <img src="/assets/img/Logo-Western-Consulting-Firm-Study-Abroad.png" alt="Western Consulting Firm" style={{ width: '100%', maxWidth: 188, height: 'auto', display: 'block' }} />
         </div>
-        <div style={{ fontSize: 11, color: '#6b7280', margin: '2px 0 0 28px', fontWeight: 600 }}>Studio</div>
+        <div style={{ fontSize: 10.5, color: '#9aa3b2', margin: '6px 0 0 4px', fontWeight: 700, letterSpacing: 1 }}>ADMIN PANEL</div>
       </div>
 
       <div style={{ padding: '12px 12px 0' }}>
