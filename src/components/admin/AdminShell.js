@@ -168,7 +168,7 @@ export default function AdminShell({ children }) {
   const sidebar = (
     <aside className="adm-side" style={{ width: 232, display: 'flex', flexDirection: 'column', height: '100vh' }}>
       <div style={{ padding: '16px 16px 8px' }}>
-        <img src="assets/img/western-logo-dark.png" alt="Western Consulting Firm" style={{ width: '100%', maxWidth: 200, height: 'auto', display: 'block' }} />
+        <img src="assets/img/western-logo-dark.png" alt="Western Consulting Firm" style={{ width: '100%', maxWidth: 150, height: 'auto', display: 'block' }} />
         <div style={{ fontSize: 10.5, color: '#9aa3b2', margin: '8px 0 0', fontWeight: 700, letterSpacing: 1 }}>ADMIN PANEL</div>
       </div>
 
