@@ -95,6 +95,23 @@ const REMOVED_SLUGS = new Set([
   'ourcountries','ourcountries-australia','ourcountries-bangladesh','ourcountries-canada','ourcountries-china','ourcountries-new-zealand','ourcountries-switzerland','ourcountries-united-kingdom','ourcountries-united-states','country-categories-australia','country-categories-bangladesh','country-categories-canada','country-categories-china','country-categories-new-zealand','country-categories-switzerland','country-categories-united-kingdom','country-categories-united-states',
   'courses','courses-ibusiness-english-spoken-course-for-beginners','courses-internation-english-language-testing-systems-ielts','courses-native-english-spoken-course-for-business','courses-spanish-language-course-for-jobs-seekers','courses-special-training-on-machineries-components-engineering','courses-test-of-english-as-a-foreign-language-toefl','course-category-business','course-category-english','course-category-ielts','course-category-toefl','course-category-training',
   'appointment-request-confirmation',
+  // Casino / betting blog posts excluded per project spec (never re-seed)
+  'blog-post-1xbet-online-free-download-apk-for-bangladesh-how-to-install-claim-bonuses-secure-payments',
+  'blog-post-1xbet-promo-code-registration-security-guide-for-bangladesh',
+  'blog-post-amunra-casino-app-was-du-wissen-musst',
+  'blog-post-betboom-osterreich-schritte-und-methoden-fur-anmeldung-bonus-auszahlung',
+  'blog-post-cactus-kazino-rukovodstvo-po-bezopasnosti',
+  'blog-post-faro-prilozhenie-podrobnyy-bonus-gid-dlya-igrokov-faro-casino-v-rossii',
+  'blog-post-fortune-play-test-der-komplette-guide-fur-osterreichische-spieler',
+  'blog-post-gdfplay-app-praktischer-leitfaden-fur-osterreichische-spieler',
+  'blog-post-jack-casino-osterreich-schritte-und-methoden-fur-registrierung-bonus-und-auszahlung',
+  'blog-post-la-skachat-poshagovye-instrukcii-i-metody-ustanovki',
+  'blog-post-navar-oficialnyy-sayt-polnyy-obzor-kazino-bonusov-registracii-i-vyvoda-sredstv',
+  'blog-post-nouveau-code-promo-1xbet-aujourd-hui-cote-d-ivoire-ce-qu-il-faut-savoir',
+  'blog-post-nouveau-connexion-1xbet-maroc-guide-complet-bonus-paiements-et-mobile',
+  'blog-post-volk-oficialnyy-sayt-mobilnoe-prilozhenie-bonusy-i-bystrye-vyplaty-dlya-igrokov',
+  'blog-post-wincity-zerkalo-bonusy-usloviya-i-sposoby-polucheniya-constrain',
+  'blog-post-zooma-oficialnyy-sayt-mobilnoe-prilozhenie-obzor-i-rukovodstvo-po-ispolzovaniyu',
 ]);
 
 async function main() {
