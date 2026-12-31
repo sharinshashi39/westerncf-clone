@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { SECTION_TEMPLATES as TEMPLATES } from '@/lib/sectionTemplates';
 import { ImageField } from '@/components/admin/MediaPicker';
 import TeamManager from '@/components/admin/TeamManager';
+import GroupedFields from '@/components/admin/GroupedFields';
 
 const btnBase = { padding: '8px 14px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: 'var(--adm-text)', fontFamily: 'inherit' };
 const redBtn = { padding: '8px 16px', background: 'var(--adm-brand)', color: '#fff', border: 0, borderRadius: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 700, fontFamily: 'inherit' };
@@ -18,6 +19,11 @@ export default function PageEditorPage({ params }) {
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [demoWidth, setDemoWidth] = useState(() => {
+    if (typeof window === 'undefined') return 520;
+    const saved = Number(window.localStorage.getItem('wcf-whoweare-drawer-width'));
+    return saved >= 380 && saved <= 860 ? saved : 520;
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -29,6 +35,20 @@ export default function PageEditorPage({ params }) {
   const [groups, setGroups] = useState([]);
   const [dragIndex, setDragIndex] = useState(null);
   const initialRef = useRef(null);
+  const startResize = (e) => {
+    e.preventDefault();
+    const onMove = (ev) => {
+      const next = Math.max(380, Math.min(860, window.innerWidth - ev.clientX));
+      setDemoWidth(next);
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      setDemoWidth((w) => { window.localStorage.setItem('wcf-whoweare-drawer-width', String(w)); return w; });
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 
   useEffect(() => {
     api.getGroups().then(setGroups).catch(() => {});
@@ -315,9 +335,12 @@ export default function PageEditorPage({ params }) {
 
       {/* RIGHT DRAWER (370px) */}
       {drawerOpen && selectedSection && (
-        <div style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: isTeamSection ? 600 : 380, maxWidth: '94vw', background: 'var(--adm-surface)', color: 'var(--adm-text)', borderLeft: '1px solid var(--adm-border)', boxShadow: '-12px 0 36px rgba(10,12,20,0.25)', zIndex: 40, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 18px', borderBottom: '1px solid var(--adm-border)' }}>
-            <strong style={{ fontSize: 16 }}>{selectedSection.label || selectedSection.type || 'Section'}</strong>
+        <div style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: isTeamSection ? 600 : demoWidth, maxWidth: '94vw', background: 'var(--adm-surface)', color: 'var(--adm-text)', borderLeft: '1px solid var(--adm-border)', boxShadow: '-12px 0 36px rgba(10,12,20,0.25)', zIndex: 40, display: 'flex', flexDirection: 'column' }}>
+          <div onPointerDown={startResize} title="Drag to resize" style={{ position: 'absolute', left: -5, top: 0, bottom: 0, width: 10, cursor: 'col-resize', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 3, height: 44, borderRadius: 3, background: 'rgba(232,32,48,0.45)' }} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid var(--adm-border)', borderTop: '3px solid var(--adm-brand)', background: 'rgba(232,32,48,0.03)' }}>
+            <div>{!isTeamSection && <div style={{ fontSize: 10, letterSpacing: 1.2, fontWeight: 800, color: 'var(--adm-brand)', marginBottom: 3 }}>PAGE CONTENT</div>}<strong style={{ fontSize: 16 }}>{selectedSection.label || selectedSection.type || 'Section'}</strong>{!isTeamSection && <div style={{ fontSize: 11, color: 'var(--adm-muted)', marginTop: 2 }}>Open one part, change it, then close. · drag the left edge to resize</div>}</div>
             <button onClick={closeDrawer} style={{ border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--adm-muted)' }}>×</button>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px' }}>
@@ -348,37 +371,13 @@ export default function PageEditorPage({ params }) {
               </div>
             )}
             {!isTeamSection && fields.length === 0 && <p style={{ fontSize: 12, color: 'var(--adm-muted)' }}>No editable fields in this section yet.</p>}
-            {!isTeamSection && fields.map((f) => {
-              const isTypedSec = selectedSection?.type && TEMPLATES[selectedSection.type];
-              const val = isTypedSec
-                ? (selectedSection?.data?.[f.id] ?? '')
-                : (selectedSection?.data?.values?.[f.id] ?? f.value ?? '');
-              const rawLabel = f.label || f.id || '';
-              const plain = rawLabel.includes('·') ? rawLabel.split('·').slice(1).join('·').trim() : rawLabel;
-              const tag = rawLabel.split('·')[0].trim().toUpperCase();
-              const helper = helperForTag(tag);
-              const isImage = tag.startsWith('IMG');
-              return (
-                <div key={f.id} style={{ marginBottom: 14 }}>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700 }}>
-                    {plain || f.id}
-                    {helper && <span style={{ display: 'block', fontSize: 10.5, color: 'var(--adm-muted)', fontWeight: 400, marginTop: 2 }}>{helper}</span>}
-                    {!isImage && (
-                      <input
-                        value={val}
-                        onChange={(e) => handleFieldChange(selected, f.id, e.target.value)}
-                        style={inputStyle}
-                      />
-                    )}
-                  </label>
-                  {isImage ? (
-                    <ImageField value={val} onChange={(url) => handleFieldChange(selected, f.id, url)} placeholder="assets/img/... or click the picture" />
-                  ) : (
-                    <div style={{ fontSize: 10.5, color: 'var(--adm-faint)', marginTop: 3 }}>{String(val).length} characters</div>
-                  )}
-                </div>
-              );
-            })}
+            {!isTeamSection && (
+            <GroupedFields
+              fields={fields}
+              getValue={(id) => selectedSection?.data?.values?.[id] ?? fields.find((x) => x.id === id)?.value ?? ''}
+              onChange={(id, value) => handleFieldChange(selected, id, value)}
+            />
+          )}
             {!isTeamSection && <ArrayFields sec={selectedSection} selected={selected} handleArrayChange={handleArrayChange} />}
             {!isTeamSection && (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--adm-border)' }}>

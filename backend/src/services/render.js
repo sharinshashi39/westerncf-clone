@@ -397,10 +397,12 @@ async function renderPage(slug, cols, mode = 'published', query = {}) {
   if (sections.length) {
     const ordered = [...sections].filter((s) => s.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
     for (const sec of ordered) {
-      if (isTypedSection(sec)) {
+      const data = sec.data || {};
+      if (data.customHtml) {
+        renderedSections += data.customHtml;
+      } else if (isTypedSection(sec)) {
         renderedSections += renderTypedSection(sec);
       } else {
-        const data = sec.data || {};
         renderedSections += renderSection(data.htmlSkeleton || '', data.fields || [], data.values || {});
       }
     }
