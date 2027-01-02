@@ -327,7 +327,7 @@ async function applyBlogTagFilter(html, cols, tag) {
     const hrefSlug = link ? link[1].replace(/^\//, '').replace(/\.html(\?.*)?$/, '') :
       (inlineHref ? inlineHref[1].replace(/^\//, '').replace(/\.html(\?.*)?$/, '') : '');
     const title = link ? link[2].replace(/<[^>]+>/g, '') : (card.match(/<h3>([^<]*)<\/h3>/)?.[1] || '');
-    return matchedSlugs.has(hrefSlug) || normTag(title).includes(needle);
+    return matchedSlugs.has(hrefSlug);
   });
   const chip = `<div class="bs-tag-filter">Posts tagged <strong>${esc(tag)}</strong> · <a href="/blog.html">Clear &times;</a></div>`;
   const replacement = kept.length ? kept.join('\n') : '<div class="bs-tag-empty">No posts found for this tag.</div>';
@@ -343,6 +343,36 @@ async function applyBlogTagFilter(html, cols, tag) {
 // Teams flagged showOnWebsite are shown (in order); if none is flagged,
 // all visible employees show in one grid (original look). Same card
 // markup/CSS as the original frontend — only the people change.
+async function applyBlogCategoryFilter(html, cols, category) {
+  const needle = normTag(category);
+  if (!needle) return html;
+  const ops = await cols.settings.findOne({ _id: 'blogOperations' });
+  const state = ops && ops.state;
+  const cats = (state && state.categories) || [];
+  const matchedCats = cats.filter((c) => normTag(c.slug || c.name) === needle || normTag(c.name) === needle);
+  const matchedIds = new Set(matchedCats.map((c) => String(c.id)));
+  const matchedSlugs = new Set();
+  if (matchedIds.size && state && Array.isArray(state.posts)) {
+    for (const p of state.posts) {
+      if (matchedIds.has(String(p.categoryId))) {
+        matchedSlugs.add(String(p.link || '').replace(/^\//, '').replace(/\.html(\?.*)?$/, ''));
+      }
+    }
+  }
+  const cardRe = /<article class="blog-post-card reveal">[\s\S]*?<\/article>/g;
+  const cards = html.match(cardRe) || [];
+  const kept = cards.filter((card) => {
+    const link = card.match(/<h2>\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+    const more = card.match(/<a class="bp-more" href="([^"]+)"/);
+    const hrefSlug = link ? link[1].replace(/^\//, '').replace(/\.html(\?.*)?$/, '') :
+      (more ? more[1].replace(/^\//, '').replace(/\.html(\?.*)?$/, '') : '');
+    return matchedSlugs.has(hrefSlug);
+  });
+  const replacement = kept.length ? kept.join('\n') : '';
+  let out = html.replace(cardRe, () => '@@BLOG_KEEP@@').replace('@@BLOG_KEEP@@', replacement);
+  return out.replace(/@@BLOG_KEEP@@/g, '');
+}
+
 async function applyTeamSection(html, cols, mode = 'published', subtitle = '') {
   if (!html.includes('team-grid')) return html;
   let teams = [], employees = [];
@@ -385,6 +415,14 @@ async function applyTeamSection(html, cols, mode = 'published', subtitle = '') {
     out = out.replace(/(<section class="team-section">[\s\S]*?<\/h2>)/, `$1<p class="team-subtitle">${esc(subtitle)}</p>`);
   }
   return out;
+}
+
+function addRevealToSections(html) {
+  return String(html || '').replace(/<section\b([^>]*)>/g, (m, attrs) => {
+    if (/\breveal\b/.test(attrs)) return m;
+    if (/class\s*=\s*"([^"]*)"/.test(attrs)) return m.replace(/class="([^"]*)"/, 'class="$1 reveal"');
+    return '<section class="reveal"' + attrs + '>';
+  });
 }
 
 async function renderPage(slug, cols, mode = 'published', query = {}) {
@@ -431,7 +469,9 @@ async function renderPage(slug, cols, mode = 'published', query = {}) {
   if (slug === 'blog') {
     html = applyBlogTagLinks(html);
     if (query && query.tag) html = await applyBlogTagFilter(html, cols, String(query.tag).trim());
+    if (query && query.category) html = await applyBlogCategoryFilter(html, cols, String(query.category).trim());
   }
+  if (slug === 'index') html = addRevealToSections(html);
   if (!html.includes('form-capture.js')) {
     html = html.replace('</body>', '<script src="/js/form-capture.js"></script>\n</body>');
   }

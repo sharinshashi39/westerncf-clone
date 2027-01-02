@@ -4,55 +4,57 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { ImageField } from '@/components/admin/MediaPicker';
 
-const btn = { padding: '7px 12px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 5, cursor: 'pointer', fontSize: 12, color: 'var(--adm-text)' };
+const btn = { padding: '7px 12px', background: 'var(--adm-surface)', border: '1px solid var(--adm-input-border)', borderRadius: 5, cursor: 'pointer', fontSize: 12, color: 'var(--adm-text)', textDecoration: 'none', display: 'inline-block' };
 const red = { padding: '7px 14px', background: '#E82030', color: '#fff', border: 0, borderRadius: 5, cursor: 'pointer', fontSize: 12, fontWeight: 600, textDecoration: 'none', display: 'inline-block' };
 const input = { width: '100%', padding: 8, border: '1px solid var(--adm-input-border)', borderRadius: 5, fontSize: 13, boxSizing: 'border-box' };
+const labelStyle = { display: 'block', fontSize: 12, fontWeight: 600 };
 const STATUS = ['Draft', 'Published', 'Pending Approval'];
 const TYPES = ['General', 'Photo', 'Video'];
 
 export default function BlogPage() {
   const [posts, setPosts] = useState([]);
-  const [legacyPages, setLegacyPages] = useState([]);
-  const [meta, setMeta] = useState({ categories: [], writers: [], media: [] });
+  const [meta, setMeta] = useState({ categories: [], tags: [], writers: [], media: [] });
+  const [total, setTotal] = useState(0);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [category, setCategory] = useState('');
-  const [source, setSource] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState('');
+  const [newTagName, setNewTagName] = useState('');
   const limit = 20;
 
   const load = async () => {
     try {
-      const [res, m, lp] = await Promise.all([
+      const [res, m] = await Promise.all([
         api.listPosts({ q: query, status, category_id: category, page, limit }),
         api.blogMeta(),
-        api.listPages('', '', '', 'Blog'),
       ]);
       setPosts(res.items || []);
+      setTotal(res.total || 0);
       setMeta(m);
-      setLegacyPages(Array.isArray(lp) ? lp : (lp && lp.pages ? lp.pages : []));
     } catch (e) { alert('Load failed: ' + e.message); }
   };
-  useEffect(() => { const id = setTimeout(() => { void load(); }, 0); return () => clearTimeout(id); }, [query, status, category, source, page]);
+  useEffect(() => { const id = setTimeout(() => { void load(); }, 0); return () => clearTimeout(id); }, [query, status, category, page]);
 
-  const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2200); };
+  const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2600); };
   const startNew = () => {
     setEditing('new');
-    setForm({ status: 0, post_type: 0, views: 0, pinned_post: 0, featured_post: 0, date: new Date().toISOString().slice(0, 10) });
+    setForm({ status: 1, post_type: 0, views: 0, pinned_post: 0, featured_post: 0, recent_news: 0, tag_ids: [], date: new Date().toISOString().slice(0, 10) });
   };
-  const startEdit = (p) => { setEditing(p.id); setForm({ ...p }); };
+  const startEdit = (p) => { setEditing(p.id); setForm({ ...p, tag_ids: p.tag_ids || [] }); };
 
   const handleSave = async () => {
+    if (!String(form.title || '').trim()) { alert('Please enter a post title.'); return; }
     setSaving(true);
     try {
-      await api.savePost(editing === 'new' ? null : editing, form);
+      const payload = { ...form, tag_ids: form.tag_ids || [], status: Number(form.status ?? 1) };
+      await api.savePost(editing === 'new' ? null : editing, payload);
       await load();
       setEditing(null);
-      showToast('Post saved');
+      showToast(payload.status === 1 ? 'Published — now live on /blog.html' : 'Saved as ' + STATUS[payload.status]);
     } catch (e) { alert('Save failed: ' + e.message); }
     finally { setSaving(false); }
   };
@@ -63,75 +65,43 @@ export default function BlogPage() {
     catch (e) { alert('Delete failed: ' + e.message); }
   };
 
-  const handleDeleteLegacy = async (p) => {
-    if (!confirm(`Delete legacy page "${p.title}"?`)) return;
-    try { await api.deletePage(p.slug); await load(); showToast('Deleted'); }
-    catch (e) { alert('Delete failed: ' + e.message); }
-  };
-
   const F = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-
-  const unified = (() => {
-    const items = [];
-    for (const p of posts) {
-      items.push({
-        id: p.id,
-        source: 'post',
-        title: p.title,
-        status: STATUS[Number(p.status)] || 'Draft',
-        statusCode: Number(p.status) || 0,
-        categoryId: p.category_id || '',
-        category: (meta.categories || []).find((c) => c.id === p.category_id)?.name || 'No category',
-        updated: p.date || '',
-        post: p,
-      });
-    }
-    for (const p of legacyPages) {
-      items.push({
-        id: p.slug,
-        source: 'page',
-        title: p.title,
-        status: String(p.status || '').charAt(0).toUpperCase() + String(p.status || '').slice(1),
-        statusCode: p.status === 'published' ? 1 : p.status === 'draft' ? 0 : 2,
-        categoryId: '',
-        category: 'Blog',
-        updated: p.updatedAt || '',
-        page: p,
-      });
-    }
-    return items;
-  })();
-
-  const filtered = unified.filter((it) => {
-    const q = query.trim().toLowerCase();
-    if (q && !String(it.title || '').toLowerCase().includes(q)) return false;
-    if (status !== '' && it.statusCode !== Number(status)) return false;
-    if (category && (it.source !== 'post' || it.categoryId !== category)) return false;
-    if (source && it.source !== source) return false;
-    return true;
+  const toggleTag = (id) => setForm((f) => {
+    const ids = f.tag_ids || [];
+    return { ...f, tag_ids: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] };
   });
+  const handleAddTag = async () => {
+    const name = newTagName.trim();
+    if (!name) return;
+    try {
+      const created = await api.saveTag(null, { name });
+      setMeta(await api.blogMeta());
+      setForm((f) => ({ ...f, tag_ids: [...(f.tag_ids || []), created.id] }));
+      setNewTagName('');
+      showToast('Tag added and selected');
+    } catch (e) { alert('Could not add tag: ' + e.message); }
+  };
+  const catName = (id) => (meta.categories || []).find((c) => c.id === id)?.name || 'No category';
+  const tagNames = (ids) => (ids || []).map((id) => (meta.tags || []).find((t) => t.id === id)?.name).filter(Boolean);
 
-  const totalFiltered = filtered.length;
-  const start = (page - 1) * limit;
-  const pageItems = filtered.slice(start, start + limit);
-
+  const lastPage = Math.max(1, Math.ceil(total / limit));
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h1 style={{ fontSize: 22, margin: 0, color: 'var(--adm-text)' }}>Blog <span style={{ fontSize: 13, color: 'var(--adm-muted)', fontWeight: 400 }}>({totalFiltered})</span></h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 10, flexWrap: 'wrap' }}>
+        <h1 style={{ fontSize: 22, margin: 0, color: 'var(--adm-text)' }}>Blog <span style={{ fontSize: 13, color: 'var(--adm-muted)', fontWeight: 400 }}>({total})</span></h1>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Link href="/admin/writers" style={btn}>Writers</Link>
           <Link href="/admin/categories" style={btn}>Categories</Link>
           <Link href="/admin/tags" style={btn}>Tags</Link>
-          <Link href="/admin/blog/operations" style={btn}>Website Blog Pages</Link>
+          <Link href="/admin/writers" style={btn}>Writers</Link>
           <Link href="/admin/blog/bulk" style={btn}>Bulk Post Upload</Link>
+          <Link href="/admin/blog/operations" style={btn}>Guidance &amp; sidebar</Link>
           <button onClick={startNew} style={red}>+ New Post</button>
         </div>
       </div>
 
       <div style={{ background: 'var(--adm-surface)', borderRadius: 8, padding: 16, border: '1px solid var(--adm-border)' }}>
         <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-          <input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search posts &amp; pages…" style={{ ...input, maxWidth: 260 }} />
+          <input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search posts…" style={{ ...input, maxWidth: 260 }} />
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} style={{ ...btn, padding: 8 }}>
             <option value="">All statuses</option>
             {STATUS.map((s, i) => <option key={s} value={i}>{s}</option>)}
@@ -140,123 +110,111 @@ export default function BlogPage() {
             <option value="">All categories</option>
             {(meta.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }} style={{ ...btn, padding: 8 }}>
-            <option value="">All sources</option>
-            <option value="post">Blog Post</option>
-            <option value="page">Legacy Page</option>
-          </select>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginBottom: 10, tableLayout: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, tableLayout: 'auto' }}>
           <thead>
             <tr style={{ textAlign: 'left', borderBottom: '2px solid #e5e7eb' }}>
-              {['Source', 'Title', 'Status', 'Category', 'Updated', 'Actions'].map((h, i) => (
-                <th key={h} style={{ padding: '8px 8px', color: 'var(--adm-muted)', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', textAlign: i === 5 ? 'center' : 'left', width: i === 1 ? 'auto' : undefined }}>{h}</th>
+              {['Image', 'Title', 'Status', 'Category', 'Tags', 'Date', 'Actions'].map((h, i) => (
+                <th key={h} style={{ padding: '8px', color: 'var(--adm-muted)', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', textAlign: i === 6 ? 'center' : 'left' }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {pageItems.length === 0 && (
-              <tr><td colSpan={6} style={{ padding: 12, color: 'var(--adm-muted)', textAlign: 'center' }}>No items found.</td></tr>
-            )}
-            {pageItems.map((it) => {
-              const isPage = it.source === 'page';
-              const p = it.post || it.page;
-              const updatedText = it.updated ? String(it.updated).slice(0, 10) : '';
-              return (
-                <tr key={it.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
-                  <td style={{ padding: '10px 8px', whiteSpace: 'nowrap', verticalAlign: 'middle' }}><span style={{ fontSize: 11, fontWeight: 700, color: isPage ? '#6b7280' : '#1a1d21' }}>{isPage ? 'Legacy Page' : 'Blog Post'}</span></td>
-                  <td style={{ padding: '10px 8px', verticalAlign: 'middle' }}><strong style={{ fontSize: 13, color: 'var(--adm-text)' }}>{it.title}</strong></td>
-                  <td style={{ padding: '10px 8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{it.status}</td>
-                  <td style={{ padding: '10px 8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{it.category}</td>
-                  <td style={{ padding: '10px 8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{updatedText}</td>
-                  <td style={{ padding: '10px 8px', textAlign: 'center', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
-                    {isPage ? (
-                      <>
-                        <Link href={`/admin/pages/${it.id}`} style={{ ...btn, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>Edit</Link>
-                        <a href={`/${it.id}.html`} target="_blank" rel="noopener noreferrer" style={{ ...btn, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>View live</a>
-                        <button onClick={() => handleDeleteLegacy(p)} style={{ ...btn, color: '#E82030', borderColor: '#E82030', padding: '5px 10px', fontSize: 12 }}>Delete</button>
-                      </>
-                    ) : (
-                      <>
-                        <button onClick={() => startEdit(p)} style={{ ...btn, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>Edit</button>
-                        <button onClick={() => handleDeletePost(p)} style={{ ...btn, color: '#E82030', borderColor: '#E82030', padding: '5px 10px', fontSize: 12 }}>Delete</button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {posts.length === 0 && <tr><td colSpan={7} style={{ padding: 14, color: 'var(--adm-muted)', textAlign: 'center' }}>No posts found. Click “+ New Post” or use Bulk Post Upload.</td></tr>}
+            {posts.map((p) => (
+              <tr key={p.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                <td style={{ padding: '8px', verticalAlign: 'middle' }}>
+                  {p.image_url ? <img src={p.image_url.startsWith('/') ? p.image_url : '/' + p.image_url} alt="" style={{ width: 56, height: 40, objectFit: 'cover', borderRadius: 4, display: 'block' }} /> : <span style={{ color: 'var(--adm-faint)' }}>✎</span>}
+                </td>
+                <td style={{ padding: '8px', verticalAlign: 'middle' }}><strong style={{ fontSize: 13 }}>{p.title}</strong></td>
+                <td style={{ padding: '8px', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                  <span className={'adm-pill' + (Number(p.status) === 1 ? '' : ' draft')}>{STATUS[Number(p.status)] || 'Draft'}</span>
+                </td>
+                <td style={{ padding: '8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{catName(p.category_id)}</td>
+                <td style={{ padding: '8px', fontSize: 12, color: 'var(--adm-muted)', verticalAlign: 'middle' }}>{tagNames(p.tag_ids).join(', ') || '—'}</td>
+                <td style={{ padding: '8px', fontSize: 12, color: 'var(--adm-muted)', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{String(p.date || '').slice(0, 10)}</td>
+                <td style={{ padding: '8px', textAlign: 'center', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                  <button onClick={() => startEdit(p)} style={{ ...btn, padding: '5px 10px', marginRight: 6 }}>Edit</button>
+                  <a href={p.link || '/blog.html'} target="_blank" rel="noopener noreferrer" style={{ ...btn, padding: '5px 10px', marginRight: 6 }}>View live</a>
+                  <button onClick={() => handleDeletePost(p)} style={{ ...btn, color: '#E82030', borderColor: '#E82030', padding: '5px 10px' }}>Delete</button>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
-        {totalFiltered > limit && (
+        {total > limit && (
           <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
             <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} style={btn}>← Prev</button>
-            <span style={{ fontSize: 12 }}>Page {page} of {Math.ceil(totalFiltered / limit)}</span>
-            <button onClick={() => setPage((p) => p + 1)} disabled={page * limit >= totalFiltered} style={btn}>Next →</button>
+            <span style={{ fontSize: 12 }}>Page {page} of {lastPage}</span>
+            <button onClick={() => setPage((p) => p + 1)} disabled={page * limit >= total} style={btn}>Next →</button>
           </div>
         )}
       </div>
 
       {editing && (
         <div onClick={() => setEditing(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--adm-surface)', borderRadius: 8, padding: 20, width: 'min(720px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h2 style={{ fontSize: 17, margin: '0 0 16px' }}>{editing === 'new' ? 'New Post' : 'Edit Post'}</h2>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--adm-surface)', borderRadius: 8, padding: 20, width: 'min(760px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}>
+            <h2 style={{ fontSize: 17, margin: '0 0 6px' }}>{editing === 'new' ? 'New Blog Post' : 'Edit Blog Post'}</h2>
+            <p style={{ fontSize: 12, color: 'var(--adm-muted)', margin: '0 0 16px' }}>Set Status to “Published” to show this post on /blog.html, filtered by its category and tags.</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, gridColumn: '1 / -1' }}>Title
+              <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>Post title
                 <input value={form.title || ''} onChange={(e) => F('title', e.target.value)} style={{ ...input, marginTop: 5 }} />
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, gridColumn: '1 / -1' }}>Sub-title
+              <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>Sub-title (shown under the title on the post page)
                 <input value={form.sub_title || ''} onChange={(e) => F('sub_title', e.target.value)} style={{ ...input, marginTop: 5 }} />
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, gridColumn: '1 / -1' }}>Description (HTML allowed, sanitized on save)
-                <textarea value={form.description || ''} onChange={(e) => F('description', e.target.value)} rows={8} style={{ ...input, marginTop: 5, fontFamily: 'monospace', fontSize: 12 }} />
-              </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, gridColumn: '1 / -1' }}>Summary (plain text, max 5000)
+              <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>Short description shown on the blog card
                 <textarea value={form.summary || ''} onChange={(e) => F('summary', e.target.value)} rows={2} maxLength={5000} style={{ ...input, marginTop: 5 }} />
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Category
+              <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>Full post body (HTML allowed, sanitized on save)
+                <textarea value={form.description || ''} onChange={(e) => F('description', e.target.value)} rows={8} style={{ ...input, marginTop: 5, fontFamily: 'monospace', fontSize: 12 }} />
+              </label>
+              <div style={{ ...labelStyle, gridColumn: '1 / -1' }}>Featured image (click the picture to upload from PC or choose from Media Library)
+                <div style={{ marginTop: 5 }}>
+                  <ImageField value={form.image_url || ''} onChange={(url) => F('image_url', url)} placeholder="/uploads/... or click the picture" />
+                </div>
+              </div>
+              <label style={labelStyle}>Image caption / alt text
+                <input value={form.image_caption || ''} onChange={(e) => F('image_caption', e.target.value)} style={{ ...input, marginTop: 5 }} />
+              </label>
+              <label style={labelStyle}>Category
                 <select value={form.category_id || ''} onChange={(e) => F('category_id', e.target.value)} style={{ ...input, marginTop: 5 }}>
-                  <option value="">-- select --</option>
+                  <option value="">-- no category --</option>
                   {(meta.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Writer
+              <label style={labelStyle}>Writer
                 <select value={form.writer_id || ''} onChange={(e) => F('writer_id', e.target.value)} style={{ ...input, marginTop: 5 }}>
                   <option value="">-- select --</option>
                   {(meta.writers || []).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
               </label>
-              <div style={{ fontSize: 12, fontWeight: 600, gridColumn: '1 / -1' }}>Featured Image (click picture to choose or upload)
-                <div style={{ marginTop: 5 }}>
-                  <ImageField value={form.image_url || ''} onChange={(url) => F('image_url', url)} placeholder="/uploads/... or click the picture" />
-                </div>
-              </div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Image Caption
-                <input value={form.image_caption || ''} onChange={(e) => F('image_caption', e.target.value)} style={{ ...input, marginTop: 5 }} />
+              <label style={labelStyle}>Date
+                <input value={form.date || ''} onChange={(e) => F('date', e.target.value)} style={{ ...input, marginTop: 5 }} />
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>YouTube Video ID (11 chars)
-                <input value={form.youtube_video_id || ''} onChange={(e) => F('youtube_video_id', e.target.value)} style={{ ...input, marginTop: 5 }} />
-              </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Status
-                <select value={Number(form.status || 0)} onChange={(e) => F('status', Number(e.target.value))} style={{ ...input, marginTop: 5 }}>
+              <label style={labelStyle}>Status
+                <select value={Number(form.status ?? 1)} onChange={(e) => F('status', Number(e.target.value))} style={{ ...input, marginTop: 5 }}>
                   {STATUS.map((s, i) => <option key={s} value={i}>{s}</option>)}
                 </select>
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Post Type
+              <label style={labelStyle}>Post Type
                 <select value={Number(form.post_type || 0)} onChange={(e) => F('post_type', Number(e.target.value))} style={{ ...input, marginTop: 5 }}>
                   {TYPES.map((t, i) => <option key={t} value={i}>{t}</option>)}
                 </select>
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Date
-                <input value={form.date || ''} onChange={(e) => F('date', e.target.value)} style={{ ...input, marginTop: 5 }} />
+              <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>Tags (visitors clicking a tag see only posts checked here)
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, maxHeight: 150, overflowY: 'auto', padding: 8, border: '1px solid var(--adm-input-border)', borderRadius: 6 }}>
+                  {(meta.tags || []).map((t) => (
+                    <label key={t.id} style={{ fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', border: '1px solid var(--adm-input-border)', borderRadius: 4, cursor: 'pointer' }}>
+                      <input type="checkbox" checked={(form.tag_ids || []).includes(t.id)} onChange={() => toggleTag(t.id)} /> {t.name}
+                    </label>
+                  ))}
+                  {!(meta.tags || []).length && <span style={{ fontSize: 12, color: 'var(--adm-muted)' }}>No tags yet — add them in the Tags screen.</span>}
+                </div>
               </label>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Views
-                <input type="number" value={form.views || 0} onChange={(e) => F('views', Number(e.target.value))} style={{ ...input, marginTop: 5 }} />
+              <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>YouTube Video ID (optional, 11 chars)
+                <input value={form.youtube_video_id || ''} onChange={(e) => F('youtube_video_id', e.target.value)} style={{ ...input, marginTop: 5 }} />
               </label>
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center', gridColumn: '1 / -1' }}>
-                <label style={{ fontSize: 12 }}><input type="checkbox" checked={Boolean(form.pinned_post)} onChange={(e) => F('pinned_post', e.target.checked ? 1 : 0)} /> Pinned</label>
-                <label style={{ fontSize: 12 }}><input type="checkbox" checked={Boolean(form.featured_post)} onChange={(e) => F('featured_post', e.target.checked ? 1 : 0)} /> Featured</label>
-              </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
               <button onClick={() => setEditing(null)} style={btn}>Cancel</button>

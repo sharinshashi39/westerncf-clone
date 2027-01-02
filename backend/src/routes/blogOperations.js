@@ -227,8 +227,9 @@ function normalizeState(raw) {
 }
 
 function blogMainHtml(state) {
-  const catLinks = state.categories.map((c) => `<a href="blog-category-${esc(c.slug)}.html">${SVG_ARROW}${esc(c.name)}</a>`).join('');
-  const recent = state.posts.slice(0, 3).map((p) =>
+  const catLinks = state.categories.map((c) => `<a href="/blog.html?category=${encodeURIComponent(c.slug)}">${SVG_ARROW}${esc(c.name)}</a>`).join('');
+  const recentList = Array.isArray(state.recent) ? state.recent : state.posts.slice(0, 3);
+  const recent = recentList.slice(0, 5).map((p) =>
     `<div class="it"><a href="${esc(p.link)}">${esc(p.title)}</a><small>${esc(p.date)}</small></div>`).join('');
   const cards = state.posts.map((p) => {
     const href = esc(p.link);
@@ -243,7 +244,6 @@ function blogMainHtml(state) {
     `        <form class="blog-search" action="blog.html" method="get" role="search"><input type="text" name="s" placeholder="${esc(state.searchPlaceholder)}" required aria-label="Search"><button type="submit" aria-label="Search">${SVG_SEARCH}</button></form>\n` +
     `        <div class="bs-box"><h3 class="bs-title">${esc(state.categoriesTitle)}</h3><div class="bs-cats">${catLinks}</div></div>\n` +
     `        <div class="bs-box bs-recent"><h3 class="bs-title">${esc(state.recentTitle)}</h3>${recent}</div>\n` +
-    `        <div class="bs-box"><h3 class="bs-title">${esc(state.categoriesTitle)}</h3><div class="bs-cats">${catLinks}</div></div>\n` +
     `        <div class="bs-box"><h3 class="bs-title">${esc(state.tagsTitle)}</h3><div class="bs-tags">${tags}</div></div>\n` +
     `        <div class="bs-box bs-help"><h3 class="bs-title">${esc(g.title)}</h3><p>${esc(g.text)}</p><a class="btn btn-primary btn-block btn-sm" href="${esc(g.buttonLink)}">${esc(g.buttonText)}</a></div>\n` +
     `      </aside>\n    </div>\n  </section>\n`;
@@ -256,7 +256,7 @@ function cardHtml(p) {
 
 function categoryListingHtml(state, posts, withAside) {
   const aside = withAside
-    ? `<aside><div class="side-box"><h4>${esc(state.categoriesTitle)}</h4>${state.categories.map((c) => `<a href="blog-category-${esc(c.slug)}.html">${esc(c.name)}</a>`).join('')}</div></aside>`
+    ? `<aside><div class="side-box"><h4>${esc(state.categoriesTitle)}</h4>${state.categories.map((c) => `<a href="/blog.html?category=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div></aside>`
     : '';
   return `\n  <div class="container blog-layout"><div class="blog-list">${posts.map(cardHtml).join('')}</div>${aside}</div>\n`;
 }
@@ -274,43 +274,11 @@ async function rebuildPages(cols, state) {
     $set: { sections: [mainSec], publishedSections: [mainSec], updatedAt },
   });
 
-  const template = await cols.pages.findOne({ _id: 'blog-category-ielts' }) || blog;
-  const keptIds = new Set(['blog']);
-  for (const cat of state.categories) {
-    const id = 'blog-category-' + cat.slug;
-    keptIds.add(id);
-    const catPosts = state.posts.filter((p) => p.categoryId === cat.id);
-    const previouslyHadAside = !!(await cols.pages.findOne({ _id: id }))?.sections?.[1]?.data?.htmlSkeleton?.includes('side-box');
-    const hero = sectionFromHtml(heroHtml(cat.name, cat.subtitle), cat.name, 'sec-1', 0);
-    const listing = sectionFromHtml(categoryListingHtml(state, catPosts, previouslyHadAside), cat.name + ' posts', 'sec-2', 1);
-    const sections = [hero, listing];
-    const existing = await cols.pages.findOne({ _id: id });
-    const doc = {
-      _id: id,
-      slug: id,
-      type: 'page',
-      title: `${cat.name} | Western Consulting Firm`,
-      status: 'published',
-      seo: existing?.seo || { title: `${cat.name} | Western Consulting Firm`, description: cat.subtitle },
-      shellHead: existing?.shellHead || template.shellHead,
-      shellTail: existing?.shellTail || template.shellTail,
-      group: 'Blog',
-      sections,
-      publishedSections: sections,
-      updatedAt,
-    };
-    await cols.pages.updateOne({ _id: id }, { $set: doc }, { upsert: true });
-  }
-
-  for (const id of keptIds) {
-    await cols.settings.updateOne({ _id: 'removedBlogPages' }, { $pull: { slugs: id } });
-  }
-
-  // Remove deleted category pages only; never touch blog post pages.
+  // Categories are filters on /blog.html only — no separate category pages.
   const all = await cols.pages.find({ group: 'Blog' });
   for (const p of all) {
     const id = String(p._id);
-    if (id.startsWith('blog-category-') && !keptIds.has(id)) {
+    if (id.startsWith('blog-category-')) {
       await cols.pages.deleteOne({ _id: id });
       await cols.settings.updateOne({ _id: 'removedBlogPages' }, { $addToSet: { slugs: id } }, { upsert: true });
     }
@@ -345,13 +313,50 @@ router.get('/', requireAuth, async (req, res, next) => {
 router.put('/', requireAuth, async (req, res, next) => {
   try {
     const cols = await collections();
-    const state = normalizeState(req.body?.state);
-    await cols.settings.updateOne({ _id: OPS_ID }, {
-      $set: { _id: OPS_ID, state, updatedAt: new Date().toISOString() },
-    }, { upsert: true });
-    await rebuildPages(cols, state);
-    res.json({ ok: true, state });
+    const incoming = req.body?.state || {};
+    const current = await getOrSeedState(cols);
+    // Only sidebar/guidance labels are editable here. Posts, categories and
+    // tags come from Blog CRUD (blogPosts / categories / tags) via blogSync.
+    const merged = {
+      ...current,
+      searchPlaceholder: cleanStr(incoming.searchPlaceholder, 80) || 'Search',
+      categoriesTitle: cleanStr(incoming.categoriesTitle, 80) || 'Categories',
+      recentTitle: cleanStr(incoming.recentTitle, 80) || 'Recent News',
+      tagsTitle: cleanStr(incoming.tagsTitle, 80) || 'Tags',
+      guidance: {
+        title: cleanStr(incoming.guidance?.title, 120) || 'Need guidance?',
+        text: cleanStr(incoming.guidance?.text, 400) || 'Talk to a counselor for free.',
+        buttonText: cleanStr(incoming.guidance?.buttonText, 80) || 'Book Free Counseling',
+        buttonLink: cleanStr(incoming.guidance?.buttonLink, 240) || 'request-for-guidance.html',
+      },
+    };
+    const customNews = (Array.isArray(incoming.recentNews) ? incoming.recentNews : current.recentNews || []).slice(0, 5)
+      .map((n) => ({
+        id: cleanStr(n.id, 80) || 'news-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+        title: cleanStr(n.title, 160),
+        date: cleanStr(n.date, 40),
+        link: cleanStr(n.link, 300),
+      }))
+      .filter((n) => n.title);
+    for (const n of customNews) {
+      if (n.link && !(/^https?:\/\//i.test(n.link) || /^\//.test(n.link) || /^[a-z0-9][a-z0-9._\-\/]*\.html(\?.*)?$/i.test(n.link))) {
+        return res.status(400).json({ error: 'Invalid news link: ' + n.link });
+      }
+    }
+    merged.recentNews = customNews;
+    merged.recentOrder = Array.isArray(incoming.recentOrder) ? incoming.recentOrder.map(String).slice(0, 10) : (current.recentOrder || []);
+    if (CASINO.test(JSON.stringify(merged))) {
+      return res.status(400).json({ error: 'Casino/betting content is not allowed' });
+    }
+    await cols.settings.updateOne({ _id: OPS_ID }, { $set: { _id: OPS_ID, state: merged, updatedAt: new Date().toISOString() } }, { upsert: true });
+    const synced = await require('../services/blogSync').syncBlogToPublicPages(cols);
+    res.json({ ok: true, state: synced || merged });
   } catch (e) { next(e); }
+});
+
+Object.assign(router, {
+  cleanStr, slugify, sectionFromHtml, heroHtml, blogMainHtml, cardHtml,
+  categoryListingHtml, defaultState, getOrSeedState, rebuildPages, CASINO,
 });
 
 module.exports = router;

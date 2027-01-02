@@ -5,9 +5,14 @@ export const dynamic = 'force-dynamic';
 export async function GET(request, { params }) {
   const { page } = await params;
   try {
-    const tag = new URL(request.url).searchParams.get('tag');
-    const qs = tag ? `?tag=${encodeURIComponent(tag)}` : '';
-    const res = await fetch(`${BACKEND_URL}/api/site/render/${encodeURIComponent(page)}${qs}`, {
+    const { searchParams } = new URL(request.url);
+    const tag = searchParams.get('tag');
+    const category = searchParams.get('category');
+    const qs = new URLSearchParams();
+    if (tag) qs.set('tag', tag);
+    if (category) qs.set('category', category);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/site/render/${encodeURIComponent(page)}${query}`, {
       cache: 'no-store',
     });
     const html = await res.text();

@@ -20,10 +20,18 @@ export async function generateMetadata() {
   };
 }
 
+function addRevealToSections(html) {
+  return String(html || '').replace(/<section\b([^>]*)>/g, (m, attrs) => {
+    if (/\breveal\b/.test(attrs)) return m;
+    if (/class\s*=\s*"([^"]*)"/.test(attrs)) return m.replace(/class="([^"]*)"/, 'class="$1 reveal"');
+    return '<section class="reveal"' + attrs + '>';
+  });
+}
+
 export default async function HomePage() {
   const doc = await getPage("index");
   // Render only <main> content; SiteShell (in (site)/layout.js) provides the shell.
   const sections = (doc && doc.sections) || [];
-  const body = renderLegacySections(sections);
-  return <main dangerouslySetInnerHTML={{ __html: body }} />;
+  const body = addRevealToSections(renderLegacySections(sections));
+  return <main className="home-page" dangerouslySetInnerHTML={{ __html: body }} />;
 }

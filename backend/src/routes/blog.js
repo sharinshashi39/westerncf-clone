@@ -2,8 +2,10 @@ const express = require('express');
 const { collections } = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { listUploads } = require('../services/mediaStorage');
+const { syncBlogToPublicPages } = require('../services/blogSync');
 
 const router = express.Router();
+const CASINO = /1xbet|jack\s*casino|gdfplay|la\s*casino|volk\s*casino|wincity|zooma|зеркало|казино|ставк|promo\s*code|бонус|скачать/i;
 
 function sanitizeHtml(html) {
   return String(html ?? '')
@@ -57,10 +59,20 @@ function simpleCollection(name, extra = () => ({})) {
       const cols = await collections();
       const nameVal = String(req.body?.name || '').trim();
       if (!nameVal) return res.status(400).json({ error: 'Name is required' });
+      if (name === 'categories') {
+        const slug = slugify(req.body?.slug || nameVal);
+        const existing = (await cols.categories.find({})).find((c) => String(c.slug || slugify(c.name)) === slug);
+        if (existing) return res.json(serializeDoc(existing));
+      }
+      if (name === 'tags') {
+        const existing = (await cols.tags.find({})).find((t) => String(t.name || '').toLowerCase() === nameVal.toLowerCase());
+        if (existing) return res.json(serializeDoc(existing));
+      }
       const id = slugify(nameVal) + '-' + newId();
       const doc = { _id: id, name: nameVal, ...extra(nameVal), ...req.body, _id: id, createdAt: new Date().toISOString() };
       delete doc.id;
       await cols[name].insertOne(doc);
+      await syncBlogToPublicPages(cols);
       res.status(201).json(serializeDoc(doc));
     } catch (e) { next(e); }
   });
@@ -77,6 +89,7 @@ function simpleCollection(name, extra = () => ({})) {
       if (name === 'categories' && update.name && !update.slug) update.slug = slugify(update.name);
       await cols[name].updateOne({ _id: req.params.id }, { $set: { ...update, updatedAt: new Date().toISOString() } });
       const doc = await cols[name].findOne({ _id: req.params.id });
+      await syncBlogToPublicPages(cols);
       res.json(serializeDoc(doc));
     } catch (e) { next(e); }
   });
@@ -85,6 +98,7 @@ function simpleCollection(name, extra = () => ({})) {
     try {
       const cols = await collections();
       await cols[name].deleteOne({ _id: req.params.id });
+      await syncBlogToPublicPages(cols);
       res.json({ ok: true });
     } catch (e) { next(e); }
   });
@@ -112,11 +126,12 @@ router.get('/meta', requireAuth, async (req, res, next) => {
 });
 
 async function validatePosts(rawPosts, cols) {
-  const [writers, categories, existing] = await Promise.all([
-    cols.writers.find({}), cols.categories.find({}), cols.blogPosts.find({}),
+  const [writers, categories, tags, existing] = await Promise.all([
+    cols.writers.find({}), cols.categories.find({}), cols.tags.find({}), cols.blogPosts.find({}),
   ]);
   const writerIds = new Set(writers.map((w) => String(w._id)));
   const categoryIds = new Set(categories.map((c) => String(c._id)));
+  const tagIds = new Set(tags.map((t) => String(t._id)));
   const seenKeys = new Set(existing.map((p) => String(p.title || '').trim().toLowerCase() + '|' + String(p.category_id || '')));
 
   const valid = [];
@@ -147,6 +162,10 @@ async function validatePosts(rawPosts, cols) {
     if (![0, 1, 2].includes(postType)) { errors.push(`Row ${row}: post_type must be 0, 1 or 2`); return; }
     if (![0, 1, 2].includes(status)) { errors.push(`Row ${row}: status must be 0, 1 or 2`); return; }
 
+    if (CASINO.test([p.title, p.sub_title, p.description, p.summary, p.image_caption].join(' '))) {
+      errors.push(`Row ${row}: casino/betting content is not allowed`);
+      return;
+    }
     const key = String(p.title).trim().toLowerCase() + '|' + String(p.category_id);
     if (seenKeys.has(key)) { duplicates++; return; }
     seenKeys.add(key);
@@ -157,6 +176,7 @@ async function validatePosts(rawPosts, cols) {
       description: sanitizeHtml(String(p.description)),
       summary,
       category_id: String(p.category_id),
+      tag_ids: (Array.isArray(p.tag_ids) ? p.tag_ids : []).map(String).filter((id) => tagIds.has(id)),
       writer_id: String(p.writer_id),
       image_url: imageUrl,
       image_caption: String(p.image_caption).trim(),
@@ -166,6 +186,7 @@ async function validatePosts(rawPosts, cols) {
       status,
       pinned_post: p.pinned_post ? 1 : 0,
       featured_post: p.featured_post ? 1 : 0,
+      recent_news: p.recent_news ? 1 : 0,
       date: p.date || new Date().toISOString().slice(0, 10),
     });
   });
@@ -200,6 +221,7 @@ router.post('/bulk/import', requireAuth, async (req, res, next) => {
       await cols.blogPosts.insertOne(doc);
       created.push(serializeDoc(doc));
     }
+    if (created.length) await syncBlogToPublicPages(cols);
     res.status(201).json({ created: created.length, duplicates, posts: created });
   } catch (e) { next(e); }
 });
@@ -238,11 +260,15 @@ function normalizePostBody(body, existing = {}) {
   const out = { ...existing };
   const fields = ['title', 'sub_title', 'description', 'summary', 'image_url', 'image_caption', 'category_id', 'writer_id', 'youtube_video_id', 'date'];
   for (const f of fields) if (body[f] !== undefined) out[f] = body[f];
-  for (const f of ['views', 'post_type', 'status', 'pinned_post', 'featured_post']) {
+  for (const f of ['views', 'post_type', 'status', 'pinned_post', 'featured_post', 'recent_news']) {
     if (body[f] !== undefined) out[f] = Number(body[f]) || 0;
   }
+  if (Array.isArray(body.tag_ids)) out.tag_ids = body.tag_ids.map(String);
   out.title = String(out.title || '').trim();
   if (!out.title) throw Object.assign(new Error('Title is required'), { status: 400 });
+  if (CASINO.test([out.title, out.sub_title, out.description, out.summary, out.image_caption].join(' '))) {
+    throw Object.assign(new Error('Casino/betting content is not allowed'), { status: 400 });
+  }
   out.description = sanitizeHtml(String(out.description || ''));
   out.summary = plainText(out.summary || '').slice(0, 5000);
   out.image_caption = String(out.image_caption || '');
@@ -263,7 +289,8 @@ router.post('/posts', requireAuth, async (req, res, next) => {
     const data = normalizePostBody(req.body || {});
     const doc = { _id: newId(), ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     await cols.blogPosts.insertOne(doc);
-    res.status(201).json(serializeDoc(doc));
+    await syncBlogToPublicPages(cols);
+    res.status(201).json(serializeDoc(await cols.blogPosts.findOne({ _id: doc._id })));
   } catch (e) { next(e); }
 });
 
@@ -276,6 +303,7 @@ router.put('/posts/:id', requireAuth, async (req, res, next) => {
     delete data._id;
     delete data.id;
     await cols.blogPosts.updateOne({ _id: req.params.id }, { $set: { ...data, updatedAt: new Date().toISOString() } });
+    await syncBlogToPublicPages(cols);
     const doc = await cols.blogPosts.findOne({ _id: req.params.id });
     res.json(serializeDoc(doc));
   } catch (e) { next(e); }
@@ -285,6 +313,7 @@ router.delete('/posts/:id', requireAuth, requireRole('super-admin'), async (req,
   try {
     const cols = await collections();
     await cols.blogPosts.deleteOne({ _id: req.params.id });
+    await syncBlogToPublicPages(cols);
     res.json({ ok: true });
   } catch (e) { next(e); }
 });

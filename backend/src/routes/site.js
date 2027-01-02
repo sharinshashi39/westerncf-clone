@@ -8,7 +8,10 @@ router.get('/render/:slug', async (req, res, next) => {
   try {
     const { slug } = req.params;
     const cols = await collections();
-    const html = await renderPage(slug, cols, 'published', { tag: req.query && req.query.tag });
+    const html = await renderPage(slug, cols, 'published', {
+      tag: req.query && req.query.tag,
+      category: req.query && req.query.category,
+    });
     if (!html) {
       return res
         .status(404)
