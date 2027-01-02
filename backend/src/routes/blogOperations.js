@@ -232,7 +232,8 @@ function blogMainHtml(state) {
     `<div class="it"><a href="${esc(p.link)}">${esc(p.title)}</a><small>${esc(p.date)}</small></div>`).join('');
   const cards = state.posts.map((p) => {
     const href = esc(p.link);
-    return `      <article class="blog-post-card reveal">\n        <div class="bp-meta"><span>${SVG_DATE}${esc(p.date)}</span><span>${SVG_AUTHOR}${esc(p.author)}</span><span>${SVG_COMMENT}${esc(p.comments)}</span></div>\n        <h2><a href="${href}">${esc(p.title)}</a></h2>\n` +
+    const thumb = p.image ? `        <div class="bp-thumb"><img src="${esc(p.image)}" alt="${esc(p.imageAlt || p.title)}"></div>\n` : '';
+    return `      <article class="blog-post-card reveal">\n${thumb}        <div class="bp-meta"><span>${SVG_DATE}${esc(p.date)}</span><span>${SVG_AUTHOR}${esc(p.author)}</span><span>${SVG_COMMENT}${esc(p.comments)}</span></div>\n        <h2><a href="${href}">${esc(p.title)}</a></h2>\n` +
       (p.excerpt ? `        <p>${esc(p.excerpt)}</p>\n` : '') +
       `        <a class="bp-more" href="${href}">${esc(p.readMore)}</a>\n      </article>\n`;
   }).join('');

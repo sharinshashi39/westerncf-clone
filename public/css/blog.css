@@ -6,6 +6,8 @@
 
 /* post cards */
 .blog-post-card { border: 1px solid #ececec; background: #fff; padding: 30px 34px 34px; margin-bottom: 42px; }
+.blog-post-card .bp-thumb { margin: -30px -34px 24px; }
+.blog-post-card .bp-thumb img { width: 100%; height: auto; display: block; }
 .blog-post-card .bp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-size: 13px; line-height: 20px; color: #666; margin: 0 0 22px; }
 .blog-post-card .bp-meta span { display: inline-flex; align-items: center; gap: 6px; }
 .blog-post-card .bp-meta svg { width: 14px; height: 14px; fill: none; stroke: var(--brand); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
