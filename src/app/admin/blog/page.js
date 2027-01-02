@@ -123,6 +123,7 @@ export default function BlogPage() {
           <Link href="/admin/writers" style={btn}>Writers</Link>
           <Link href="/admin/categories" style={btn}>Categories</Link>
           <Link href="/admin/tags" style={btn}>Tags</Link>
+          <Link href="/admin/blog/operations" style={btn}>Website Blog Pages</Link>
           <Link href="/admin/blog/bulk" style={btn}>Bulk Post Upload</Link>
           <button onClick={startNew} style={red}>+ New Post</button>
         </div>

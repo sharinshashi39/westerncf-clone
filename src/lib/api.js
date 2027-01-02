@@ -98,6 +98,10 @@ export const api = {
   savePost: (id, body) => id ? request(`/api/blog/posts/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }) : request('/api/blog/posts', { method: 'POST', body: JSON.stringify(body) }),
   deletePost: (id) => request(`/api/blog/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
+  // Blog website page operations (cards, images, categories, tags, guidance)
+  getBlogOps: () => request('/api/blog-ops'),
+  saveBlogOps: (state) => request('/api/blog-ops', { method: 'PUT', body: JSON.stringify({ state }) }),
+
   // Blog 3C: bulk upload
   validateBulkPosts: (posts) => request('/api/blog/bulk/validate', { method: 'POST', body: JSON.stringify({ posts }) }),
   importBulkPosts: (posts) => request('/api/blog/bulk/import', { method: 'POST', body: JSON.stringify({ posts }) }),

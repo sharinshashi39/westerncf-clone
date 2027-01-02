@@ -296,21 +296,37 @@ function normTag(s) {
 async function applyBlogTagFilter(html, cols, tag) {
   const needle = normTag(tag);
   if (!needle) return html;
-  const posts = await cols.pages.find({ group: 'Blog' });
+  const [posts, ops] = await Promise.all([
+    cols.pages.find({ group: 'Blog' }),
+    cols.settings.findOne({ _id: 'blogOperations' }),
+  ]);
   const matchedSlugs = new Set();
-  for (const p of posts) {
-    const id = String(p._id || p.slug || '');
-    if (!id.startsWith('blog-post-')) continue;
-    const text = [p.title, p.seo && p.seo.title, p.shellHead || '', JSON.stringify(p.sections || [])].join(' ');
-    if (normTag(text).includes(needle)) matchedSlugs.add(id.replace(/\.html$/, ''));
+  const opsState = ops && ops.state;
+  if (opsState && Array.isArray(opsState.tags) && Array.isArray(opsState.posts)) {
+    // Admin-managed tags are the source of truth: only posts explicitly
+    // assigned this tag are shown.
+    const tagIds = new Set(opsState.tags.filter((t) => normTag(t.name) === needle).map((t) => t.id));
+    for (const p of opsState.posts) {
+      if ((p.tagIds || []).some((id) => tagIds.has(id))) {
+        matchedSlugs.add(String(p.link || '').replace(/^\//, '').replace(/\.html(\?.*)?$/, ''));
+      }
+    }
+  } else {
+    for (const p of posts) {
+      const id = String(p._id || p.slug || '');
+      if (!id.startsWith('blog-post-')) continue;
+      const text = [p.title, p.seo && p.seo.title, p.shellHead || '', JSON.stringify(p.sections || [])].join(' ');
+      if (normTag(text).includes(needle)) matchedSlugs.add(id.replace(/\.html$/, ''));
+    }
   }
-  const cardRe = /<article class="blog-post-card reveal">[\s\S]*?<\/article>/g;
+  const cardRe = /<article class="(?:blog-post-card|blog-card) reveal">[\s\S]*?<\/article>/g;
   const cards = html.match(cardRe) || [];
   const kept = cards.filter((card) => {
-    const link = card.match(/<h2>\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
-    if (!link) return false;
-    const hrefSlug = link[1].replace(/^\//, '').replace(/\.html$/, '');
-    const title = link[2].replace(/<[^>]+>/g, '');
+    const link = card.match(/<h[23]>\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+    const inlineHref = card.match(/<a class="(?:bp-more|link-arrow)" href="([^"]+)"/);
+    const hrefSlug = link ? link[1].replace(/^\//, '').replace(/\.html(\?.*)?$/, '') :
+      (inlineHref ? inlineHref[1].replace(/^\//, '').replace(/\.html(\?.*)?$/, '') : '');
+    const title = link ? link[2].replace(/<[^>]+>/g, '') : (card.match(/<h3>([^<]*)<\/h3>/)?.[1] || '');
     return matchedSlugs.has(hrefSlug) || normTag(title).includes(needle);
   });
   const chip = `<div class="bs-tag-filter">Posts tagged <strong>${esc(tag)}</strong> · <a href="/blog.html">Clear &times;</a></div>`;

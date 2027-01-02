@@ -187,10 +187,11 @@ async function seedPages(cols, now) {
   'blog-post-wincity-zerkalo-bonusy-usloviya-i-sposoby-polucheniya-constrain',
   'blog-post-zooma-oficialnyy-sayt-mobilnoe-prilozhenie-obzor-i-rukovodstvo-po-ispolzovaniyu',
 ]);
+  const removedBlogPages = new Set((await cols.settings.findOne({ _id: 'removedBlogPages' }))?.slugs || []);
   const files = fs.readdirSync(CLONE_TEMPLATE_DIR).filter((f) => f.endsWith('.html')).sort();
   for (const file of files) {
     const slug = slugFromFilename(file);
-    if (REMOVED_SLUGS.has(slug)) continue;
+    if (REMOVED_SLUGS.has(slug) || removedBlogPages.has(slug)) continue;
     const existing = await cols.pages.findOne({ _id: slug });
     if (existing) continue;
     const html = fs.readFileSync(path.join(CLONE_TEMPLATE_DIR, file), 'utf8');
